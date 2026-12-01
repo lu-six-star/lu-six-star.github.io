@@ -1,0 +1,829 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="旧版笔记记了一堆命令，但有两个问题：一是笔误太多（cmake_minimum required、REMOVEITEM、ARGVO……照着敲全是报错），二是只记了”是什么”，没跑过”为什么”。这次全部推倒重写：每个知识点都在本机（CMake 4.5.1 + MinGW gcc 16.2.0）真机跑过，输出原样贴进来，顺带把踩过的 6 个坑全部留档。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="CMake 学习笔记：从三行脚本到真机构建一个完整项目">
+<meta property="og:url" content="https://lu-six-star.github.io/2025/12/02/cmake_learn/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="旧版笔记记了一堆命令，但有两个问题：一是笔误太多（cmake_minimum required、REMOVEITEM、ARGVO……照着敲全是报错），二是只记了”是什么”，没跑过”为什么”。这次全部推倒重写：每个知识点都在本机（CMake 4.5.1 + MinGW gcc 16.2.0）真机跑过，输出原样贴进来，顺带把踩过的 6 个坑全部留档。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/cmake-cover.png">
+<meta property="article:published_time" content="2025-12-02T08:05:00.000Z">
+<meta property="article:modified_time" content="2026-12-01T01:52:34.624Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="CMake">
+<meta property="article:tag" content="C++">
+<meta property="article:tag" content="构建工具">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/cmake-cover.png">
+  
+  
+  
+  <title>CMake 学习笔记：从三行脚本到真机构建一个完整项目 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/cmake-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="CMake 学习笔记：从三行脚本到真机构建一个完整项目"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2025-12-02 16:05" pubdate>
+          2025年12月2日 下午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          9.5k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          79 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">CMake 学习笔记：从三行脚本到真机构建一个完整项目</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>旧版笔记记了一堆命令，但有两个问题：一是笔误太多（<code>cmake_minimum required</code>、<code>REMOVEITEM</code>、<code>ARGVO</code>……照着敲全是报错），二是只记了”是什么”，没跑过”为什么”。这次全部推倒重写：每个知识点都在本机（CMake 4.5.1 + MinGW gcc 16.2.0）真机跑过，输出原样贴进来，顺带把踩过的 6 个坑全部留档。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="实测环境"><a href="#实测环境" class="headerlink" title="实测环境"></a>实测环境</h2><table>
+<thead>
+<tr>
+<th>项</th>
+<th>值（实测）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CMake</td>
+<td>4.5.1</td>
+</tr>
+<tr>
+<td>编译器</td>
+<td>gcc.exe (x86_64-posix-seh-rev1, MinGW-Builds) 16.2.0</td>
+</tr>
+<tr>
+<td>生成器</td>
+<td>MinGW Makefiles</td>
+</tr>
+<tr>
+<td>操作系统</td>
+<td>Windows 11</td>
+</tr>
+</tbody></table>
+<p>所有命令、输出、文件大小都来自本次实测，可复现。</p>
+<h2 id="一、先纠正三个概念"><a href="#一、先纠正三个概念" class="headerlink" title="一、先纠正三个概念"></a>一、先纠正三个概念</h2><p><strong>CMake 不是编译器，也不是包管理器。</strong> 它做的事只有一件：读你写的 <code>CMakeLists.txt</code>，生成对应构建系统的工程文件（Makefile &#x2F; Ninja &#x2F; VS 工程等）。真正干活的是 gcc、MSVC 这些编译器和 make、ninja 这些构建工具。</p>
+<p><strong>Make、Makefile、CMake 的关系</strong>（旧版这段表述不准，修正如下）：</p>
+<ul>
+<li><strong>Makefile</strong> 是给 <strong>make</strong> 工具读的构建脚本：哪些文件、按什么顺序、用什么命令编译链接</li>
+<li><strong>make</strong> 只负责按 Makefile 的规则调度执行，它不认识任何源代码</li>
+<li><strong>CMake</strong> 是”生成 Makefile 的工具”——你写一份跨平台的 <code>CMakeLists.txt</code>，它按你指定的生成器产出对应的构建脚本。换到 Windows 上要生成 VS 工程？不用改你的文件，换个 <code>-G</code> 参数就行</li>
+<li>大型项目手写 Makefile 不现实（依赖管理、跨平台、条件编译），所以从 CMake 入手是对的</li>
+</ul>
+<p><strong>CMake 命令名不区分大小写。</strong> 旧版笔记没提这一点。实测 <code>MESSAGE(STATUS ...)</code>、<code>PROJECT(...)</code> 全大写照样通过，小写只是社区约定。</p>
+<h2 id="二、最小项目与两阶段构建"><a href="#二、最小项目与两阶段构建" class="headerlink" title="二、最小项目与两阶段构建"></a>二、最小项目与两阶段构建</h2><p>一个能跑的 CMake 项目最少只要三行：</p>
+<figure class="highlight cmake"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs cmake"><span class="hljs-keyword">cmake_minimum_required</span>(VERSION <span class="hljs-number">3.20</span>)   <span class="hljs-comment"># 最低版本要求</span><br><span class="hljs-keyword">project</span>(Hello)                          <span class="hljs-comment"># 项目名</span><br><span class="hljs-keyword">add_executable</span>(Hello hello.cpp)         <span class="hljs-comment"># 由源文件生成可执行程序</span><br></code></pre></td></tr></table></figure>
+
+<p>注意 <code>cmake_minimum_required</code> 是一个完整命令名，中间<strong>不能有空格</strong>——旧版笔记写成 <code>cmake_minimum required</code>，实测报错：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">CMake Error at CMakeLists.txt:2:<br>  Parse error.  Expected &quot;(&quot;, got identifier with text &quot;required&quot;.<br>-- Configuring incomplete, errors occurred!<br></code></pre></td></tr></table></figure>
+
+<p>CMake 把 <code>required</code> 当成了新命令的开头，找不到 <code>(</code> 就直接解析失败。这类报错的读法：<strong>看第一个报错行号，CMake 是逐行解析的脚本语言</strong>。</p>
+<h3 id="2-1-两步走：configure-generate-与-build"><a href="#2-1-两步走：configure-generate-与-build" class="headerlink" title="2.1 两步走：configure&#x2F;generate 与 build"></a>2.1 两步走：configure&#x2F;generate 与 build</h3><p><img src="/images/cmake-build-flow.png" srcset="/img/loading.gif" lazyload alt="CMake 构建全流程：configure + generate 一次完成，build 调用原生工具"></p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><code class="hljs text">$ cmake -G &quot;MinGW Makefiles&quot; -S . -B build<br>-- The C compiler identification is GNU 16.2.0<br>-- The CXX compiler identification is GNU 16.2.0<br>-- Detecting C compiler ABI info - done<br>-- Check for working CXX compiler: C:/Users/Chris/scoop/apps/mingw/current/bin/cc.exe - skipped<br>-- Configuring done (4.0s)<br>-- Generating done (0.1s)<br>-- Build files have been written to: .../exp01_hello/build<br><br>$ cmake --build build<br>[ 50%] Building CXX object CMakeFiles/Hello.dir/hello.cpp.obj<br>[100%] Linking CXX executable Hello.exe<br>[100%] Built target Hello<br><br>$ .\build\Hello.exe<br>Hello from CMake! gcc 16.2.0<br></code></pre></td></tr></table></figure>
+
+<p>三件事值得注意：</p>
+<ol>
+<li><code>-S</code> 指源码目录、<code>-B</code> 指构建目录——<strong>永远不要在源码目录里原地生成</strong>（in-source build 会把生成文件混进源码树，清理困难）</li>
+<li>第 1 条命令内部其实是两个阶段：<strong>Configure</strong>（解析你的 CMakeLists、探测编译器）+ <strong>Generate</strong>（写出构建系统文件）。日志里 <code>Configuring done</code> 和 <code>Generating done</code> 就是这两个阶段的收尾</li>
+<li>第 2 条命令 <code>cmake --build build</code> 只是”代跑”构建工具，实际执行的是 <code>mingw32-make</code>，编译链接由 gcc&#x2F;ld 完成。<code>[ 50%]</code>、<code>[100%]</code> 这些进度是 make 打印的</li>
+</ol>
+<p>build 目录实测生成的 4 件套：<code>Makefile</code>、<code>CMakeCache.txt</code>、<code>cmake_install.cmake</code>、<code>Hello.exe</code>。<strong>build 目录是纯生成物，任何怪异问题都可以先删掉整个目录重来</strong>；<code>CMakeCache.txt</code> 缓存了第一次配置的所有变量，换生成器后不删它会出各种灵异错误。</p>
+<h2 id="三、不用工程也能学语法：脚本模式"><a href="#三、不用工程也能学语法：脚本模式" class="headerlink" title="三、不用工程也能学语法：脚本模式"></a>三、不用工程也能学语法：脚本模式</h2><p><code>cmake -P xxx.cmake</code> 可以直接执行一段 CMake 脚本，不需要 CMakeLists.txt 和工程。写教程、验证语法、做构建前的小工具都用得上。</p>
+<h3 id="3-1-变量：一切皆是字符串（列表就是分号串）"><a href="#3-1-变量：一切皆是字符串（列表就是分号串）" class="headerlink" title="3.1 变量：一切皆是字符串（列表就是分号串）"></a>3.1 变量：一切皆是字符串（列表就是分号串）</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs text">$ cmake -P vars.cmake<br>Hello CMake 4.5.1<br>NUMS                       = 10;20;30<br>list(LENGTH NUMS)          = 3<br>list(APPEND NUMS 40)       = 10;20;30;40<br>list(REMOVE_ITEM NUMS 20)  = 10;30;40<br>list(FIND NUMS 30)         -&gt; index 1<br>list(INSERT NUMS 1 15)     = 10;15;30;40<br>list(REVERSE NUMS)         = 40;30;15;10<br>list(SORT NUMS)            = 10;15;30;40<br></code></pre></td></tr></table></figure>
+
+<p>要点：</p>
+<ul>
+<li>变量名区分大小写；取值 <code>$&#123;NAME&#125;</code></li>
+<li><code>set(NUMS 10 20 30)</code> 设了三个值，内部实际存成字符串 <code>&quot;10;20;30&quot;</code>——<strong>列表就是分号分隔的字符串</strong>，所以字符串和列表可以互相转换</li>
+<li>常用 list 子命令：<code>APPEND</code> &#x2F; <code>REMOVE_ITEM</code>（旧版笔误写成 <code>REMOVEITEM</code>）&#x2F; <code>LENGTH</code> &#x2F; <code>FIND</code> &#x2F; <code>INSERT</code> &#x2F; <code>REVERSE</code> &#x2F; <code>SORT</code></li>
+</ul>
+<h3 id="3-2-流程控制：if-foreach-while"><a href="#3-2-流程控制：if-foreach-while" class="headerlink" title="3.2 流程控制：if &#x2F; foreach &#x2F; while"></a>3.2 流程控制：if &#x2F; foreach &#x2F; while</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs text">$ cmake -P flow.cmake<br>[1] if(ENABLE_LOG) -&gt; TRUE 分支<br>[2] if(NOT ENABLE_LOG) -&gt; else 分支<br>[3] if(2 GREATER 1) -&gt; 真<br>[4] &quot;ok&quot; LESS 233 -&gt; 假<br>[5] foreach(v RANGE 3) -&gt; 0<br>[5] foreach(v RANGE 3) -&gt; 1<br>[5] foreach(v RANGE 3) -&gt; 2<br>[5] foreach(v RANGE 3) -&gt; 3<br>[6] IN LISTS -&gt; a.cpp<br>[6] IN LISTS -&gt; b.cpp<br>[6] IN LISTS -&gt; c.cpp<br>[7] while 循环结束 i=5<br>[8] RANGE 1 10 3 -&gt; 1<br>[8] RANGE 1 10 3 -&gt; 4<br>[8] v=7 continue 跳过<br>[8] RANGE 1 10 3 -&gt; 10<br>[9] v=5 break 退出<br></code></pre></td></tr></table></figure>
+
+<p><strong>两处实测修正了旧版笔记：</strong></p>
+<ol>
+<li>旧版认为 <code>if(&quot;ok&quot; LESS 233)</code> 会为真——实测 <strong>4.x 上是假</strong>。<code>LESS</code> 这类数值比较遇到非数字内容时行为受策略控制，别依赖它；字符串比较老实用 <code>STRLESS</code> 或 <code>MATCHES</code></li>
+<li><code>foreach(v RANGE 3)</code> 是从 <strong>0 数到 3</strong>（共 4 个数），不是数 3 个——写循环边界时要小心</li>
+</ol>
+<p>另外实测确认：<code>if(2 GREATER 1)</code> 数值比较正常；<code>break()</code> &#x2F; <code>continue()</code> 在 foreach 和 while 里都可用。</p>
+<h2 id="四、函数与作用域：function-的”副本”规则"><a href="#四、函数与作用域：function-的”副本”规则" class="headerlink" title="四、函数与作用域：function 的”副本”规则"></a>四、函数与作用域：function 的”副本”规则</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">$ cmake -P scope.cmake<br>[1] ARGC=2  ARGV0=hello  ARGV1=world  ARGV 全部: hello;world<br>[2] 函数内读外层变量: GLOBAL_VAR=g0, FirstArg=hello<br>[3] 直接 set 后: FirstArg=inside-changed, GLOBAL_VAR=inside-changed（都是函数内副本）<br>[4] PARENT_SCOPE 后本层看到的 GLOBAL_VAR=inside-changed（本层仍不变）<br>[5] 函数返回后: FirstArg=outer-value（未被改动）, GLOBAL_VAR=bubbled-up（被 PARENT_SCOPE 改写）<br>[6] macro 直接改了调用者作用域: MV=macro-set<br></code></pre></td></tr></table></figure>
+
+<p>规则总结：</p>
+<ul>
+<li><code>function()</code> 开启独立作用域：<strong>读</strong>外层变量可以，<strong>写</strong>外层变量不行——函数内的 <code>set</code> 只改副本，函数返回即丢弃</li>
+<li>想把结果带出去，唯一办法是 <code>set(VAR value PARENT_SCOPE)</code>；注意 <code>[4]</code> 显示本层看到的值没变，这个方向是单向冒泡</li>
+<li>参数访问：形参名直接用，位置参数用 <code>ARGV0/ARGV1...</code>，全部参数用 <code>ARGV</code>，个数用 <code>ARGC</code>（旧版把 <code>ARGV0</code> 写成了 <code>ARGVO</code>，那是字母 O）</li>
+<li><code>macro()</code> 不开作用域，就是文本替换——<code>[6]</code> 里 macro 直接改了调用者的变量。<strong>默认用 function，除非你明确需要 macro 的文本展开语义</strong></li>
+</ul>
+<p>目录作用域同理：<code>add_subdirectory()</code> 进入子目录的 CMakeLists.txt 时，父目录变量可以读到，子目录里 <code>set</code> 不会冒泡到父目录（除非 <code>PARENT_SCOPE</code>）。</p>
+<h2 id="五、工程组织：嵌套-CMakeLists（最常用）"><a href="#五、工程组织：嵌套-CMakeLists（最常用）" class="headerlink" title="五、工程组织：嵌套 CMakeLists（最常用）"></a>五、工程组织：嵌套 CMakeLists（最常用）</h2><p>真实项目都是”一个模块一个目录”。目录结构：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text">exp05_nested/<br>├─ CMakeLists.txt            # 根<br>├─ app/<br>│  └─ main.cpp<br>└─ math/<br>   ├─ CMakeLists.txt         # 子<br>   ├─ include/adder.h<br>   └─ src/math.cpp<br></code></pre></td></tr></table></figure>
+
+<p>根 CMakeLists.txt：</p>
+<figure class="highlight cmake"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs cmake"><span class="hljs-keyword">cmake_minimum_required</span>(VERSION <span class="hljs-number">3.20</span>)<br><span class="hljs-keyword">project</span>(Demo05)<br><br><span class="hljs-keyword">add_subdirectory</span>(<span class="hljs-keyword">math</span>)                    <span class="hljs-comment"># 先注册库目标</span><br><br><span class="hljs-keyword">add_executable</span>(app app/main.cpp)<br><span class="hljs-keyword">target_include_directories</span>(app PRIVATE <span class="hljs-keyword">math</span>/<span class="hljs-keyword">include</span>)  <span class="hljs-comment"># app 自己的头文件路径</span><br><span class="hljs-keyword">target_link_libraries</span>(app PRIVATE <span class="hljs-keyword">math</span>)               <span class="hljs-comment"># 链接：写 target 名，不是 lib 文件名</span><br></code></pre></td></tr></table></figure>
+
+<p>子 CMakeLists.txt（math 目录）：</p>
+<figure class="highlight cmake"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs cmake"><span class="hljs-keyword">add_library</span>(<span class="hljs-keyword">math</span> STATIC src/<span class="hljs-keyword">math</span>.cpp)<br><span class="hljs-keyword">target_include_directories</span>(<span class="hljs-keyword">math</span> PUBLIC <span class="hljs-keyword">include</span>)<br></code></pre></td></tr></table></figure>
+
+<p>实测构建与运行：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs text">$ cmake --build build<br>[ 25%] Building CXX object math/CMakeFiles/math.dir/src/math.cpp.obj<br>[ 50%] Linking CXX static library libmath.a<br>[ 50%] Built target math<br>[ 75%] Building CXX object CMakeFiles/app.dir/app/main.cpp.obj<br>[100%] Linking CXX executable app.exe<br>[100%] Built target app<br><br>$ .\build\app.exe<br>add(2, 3) = 5<br></code></pre></td></tr></table></figure>
+
+<p>三个关键点：</p>
+<ol>
+<li><code>target_link_libraries(app PRIVATE math)</code> 写的是<strong>目标名</strong> <code>math</code>，CMake 会自己找到 <code>libmath.a</code>——不要手写文件路径</li>
+<li>math 的 include 路径声明成了 <strong>PUBLIC</strong>，于是链接它的 app 自动继承了 <code>math/include</code>，根目录里根本不用再写 math 的头文件路径。这就是 PUBLIC&#x2F;PRIVATE&#x2F;INTERFACE 的传递性</li>
+<li>构建顺序 CMake 自动排好：先库后可执行文件，不需要你管依赖顺序</li>
+</ol>
+<p>旧版笔记还提了另外两种组织方式，这里补全并说明适用场景：</p>
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th>命令</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>源码路径直写</td>
+<td><code>add_executable(app a.cpp b.cpp)</code></td>
+<td>几个文件的玩具项目</td>
+</tr>
+<tr>
+<td>include 子配置</td>
+<td><code>include(path/xx.cmake)</code></td>
+<td>复用变量&#x2F;函数定义（不是引入目标）</td>
+</tr>
+<tr>
+<td>嵌套 CMakeLists</td>
+<td><code>add_subdirectory()</code> + <code>add_library</code></td>
+<td><strong>绝大多数项目的标准做法</strong>（本节实测）</td>
+</tr>
+<tr>
+<td>OBJECT 库</td>
+<td><code>add_library(x OBJECT ...)</code>，使用时 <code>$&lt;TARGET_OBJECTS:x&gt;</code></td>
+<td>多个目标共享同一批 .obj 又不想出库文件时；新手先跳过</td>
+</tr>
+</tbody></table>
+<h2 id="六、静态库与动态库：实测产物对比"><a href="#六、静态库与动态库：实测产物对比" class="headerlink" title="六、静态库与动态库：实测产物对比"></a>六、静态库与动态库：实测产物对比</h2><p>同一份 <code>animal.cpp</code>，同时生成静态库和动态库：</p>
+<figure class="highlight cmake"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs cmake"><span class="hljs-keyword">add_library</span>(animal_a  STATIC animal.cpp)    <span class="hljs-comment"># 静态</span><br><span class="hljs-keyword">add_library</span>(animal_so SHARED animal.cpp)    <span class="hljs-comment"># 动态</span><br><br><span class="hljs-keyword">add_executable</span>(use_static use.cpp)<br><span class="hljs-keyword">target_link_libraries</span>(use_static PRIVATE animal_a)<br><br><span class="hljs-keyword">add_executable</span>(use_shared use.cpp)<br><span class="hljs-keyword">target_link_libraries</span>(use_shared PRIVATE animal_so)<br></code></pre></td></tr></table></figure>
+
+<p><img src="/images/cmake-static-vs-shared.png" srcset="/img/loading.gif" lazyload alt="静态库 vs 动态库：同一份 animal.cpp，两种链接方式（实测）"></p>
+<p>实测构建产物（build 目录，MinGW + CMake 4.5.1）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs text">libanimal_a.a          1.0 KB     &lt;- 静态库<br>libanimal_so.dll      39.5 KB     &lt;- 动态库本体<br>libanimal_so.dll.a     1.6 KB     &lt;- 导入库（链接时用，运行时不需要）<br>use_static.exe        84.0 KB<br>use_shared.exe        83.1 KB<br><br>$ .\use_static.exe<br>animal says: WANG-WANG<br>$ .\use_shared.exe<br>animal says: WANG-WANG<br></code></pre></td></tr></table></figure>
+
+<p>两个可执行文件都正常输出，区别在运行时：<code>use_static.exe</code> 单独拷走就能跑（代码已拷进 exe）；<code>use_shared.exe</code> 启动时加载 <code>libanimal_so.dll</code>，<strong>exe 旁边必须带着 dll</strong>，否则双击直接报错。</p>
+<p>命名规律（Windows&#x2F;MinGW 实测）：</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>产物</th>
+<th>链接时机</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>静态库</td>
+<td><code>lib&lt;name&gt;.a</code>（Linux 同）</td>
+<td>编译&#x2F;链接期</td>
+<td>代码整份拷进 exe，独立性好，体积膨胀</td>
+</tr>
+<tr>
+<td>动态库</td>
+<td><code>lib&lt;name&gt;.dll</code> + 导入库 <code>lib&lt;name&gt;.dll.a</code></td>
+<td>运行期加载</td>
+<td>dll 独立存在，升级不重编 exe；<code>.dll.a</code> 只是链接期的”接线头”</td>
+</tr>
+</tbody></table>
+<p><strong>add_library 不写类型时的默认值，实测：</strong></p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">&gt;&gt;&gt; add_library 不写类型的默认 TYPE = STATIC_LIBRARY<br></code></pre></td></tr></table></figure>
+
+<p>而且配了 <code>-DBUILD_SHARED_LIBS=ON</code> 再配置，同一个不写类型的 <code>add_library</code> 变成了 <code>SHARED_LIBRARY</code>。所以”默认生成静态库”是对的，但这个默认可以被全局开关翻转——想让静态库意图不被翻转，就明确写 <code>STATIC</code>。</p>
+<h2 id="七、构建类型：不设置等于裸奔"><a href="#七、构建类型：不设置等于裸奔" class="headerlink" title="七、构建类型：不设置等于裸奔"></a>七、构建类型：不设置等于裸奔</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">$ cmake -G &quot;MinGW Makefiles&quot; -B build_default<br>&gt;&gt;&gt; CMAKE_BUILD_TYPE        = &#x27;&#x27;<br>&gt;&gt;&gt; CMAKE_CXX_FLAGS_DEBUG   = &#x27;-g&#x27;<br>&gt;&gt;&gt; CMAKE_CXX_FLAGS_RELEASE = &#x27;-O3 -DNDEBUG&#x27;<br><br>$ cmake ... -DCMAKE_BUILD_TYPE=Debug     # → CMAKE_BUILD_TYPE = &#x27;Debug&#x27;<br>$ cmake ... -DCMAKE_BUILD_TYPE=Release   # → CMAKE_BUILD_TYPE = &#x27;Release&#x27;<br></code></pre></td></tr></table></figure>
+
+<p>关键发现：<strong>不设置 <code>CMAKE_BUILD_TYPE</code> 时它是空字符串，等于没有任何优化和调试选项</strong>——不是 Release、也不是 Debug，就是裸奔。很多”我的程序怎么这么慢&#x2F;怎么崩了没法调试”都源于此。</p>
+<p>MinGW 下实测的对应关系：<code>Debug</code> → <code>-g</code>；<code>Release</code> → <code>-O3 -DNDEBUG</code>（NDEBUG 会裁掉 assert）。单配置生成器（Makefiles&#x2F;Ninja）必须在 configure 阶段用 <code>-DCMAKE_BUILD_TYPE=...</code> 指定；VS&#x2F;Ninja Multi-Config 这类多配置生成器才是在 build 时 <code>--config</code> 选择。</p>
+<h2 id="八、现代-CMake：为什么命令都带-target-前缀"><a href="#八、现代-CMake：为什么命令都带-target-前缀" class="headerlink" title="八、现代 CMake：为什么命令都带 target_ 前缀"></a>八、现代 CMake：为什么命令都带 target_ 前缀</h2><p>旧版笔记混用了 <code>include_directories</code> &#x2F; <code>link_directories</code> 这类<strong>目录级</strong>全局命令。现代 CMake（3.x 起）的思路是：<strong>一切属性挂在 target 上，依赖关系显式声明</strong>。</p>
+<figure class="highlight cmake"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs cmake"><span class="hljs-comment"># 旧风格（能用，但会污染整个目录及其子目录）</span><br><span class="hljs-keyword">include_directories</span>(<span class="hljs-keyword">include</span>)<br><span class="hljs-keyword">link_directories</span>(lib)<br><span class="hljs-keyword">add_executable</span>(app main.cpp)<br><span class="hljs-keyword">target_link_libraries</span>(app animal)<br><br><span class="hljs-comment"># 现代风格（本篇全部示例都是这个风格）</span><br><span class="hljs-keyword">add_executable</span>(app main.cpp)<br><span class="hljs-keyword">target_include_directories</span>(app PRIVATE <span class="hljs-keyword">include</span>)<br><span class="hljs-keyword">target_link_libraries</span>(app PRIVATE animal)<br></code></pre></td></tr></table></figure>
+
+<p><code>PRIVATE / PUBLIC / INTERFACE</code> 三种传播级别，用”链接我的人需不需要”来记：</p>
+<table>
+<thead>
+<tr>
+<th>级别</th>
+<th>自己用</th>
+<th>链接我的人也用</th>
+<th>典型场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PRIVATE</td>
+<td>✓</td>
+<td>✗</td>
+<td>只在 .cpp 内部实现的依赖</td>
+</tr>
+<tr>
+<td>PUBLIC</td>
+<td>✓</td>
+<td>✓</td>
+<td>头文件里暴露了这个依赖的类型</td>
+</tr>
+<tr>
+<td>INTERFACE</td>
+<td>✗</td>
+<td>✓</td>
+<td>header-only 库</td>
+</tr>
+</tbody></table>
+<p>这不是风格洁癖，是真会炸的。本次实测在验证默认库类型时，新增的 target 忘了挂 include 路径，构建直接失败：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">C:\...\exp06_libs\animal.cpp:1:10: fatal error: animal.h: No such file or directory<br>    1 | #include &quot;animal.h&quot;<br>compilation terminated.<br></code></pre></td></tr></table></figure>
+
+<p><code>target_include_directories</code> 是<strong>挂在这个 target 上</strong>的——别的 target 没声明就是没有，不存在”目录里配过了大家都能用”的魔法。这也是现代 CMake 能精确控制依赖的原因。</p>
+<p>另一个必踩的坑：头文件路径给了、链接忘写，编译能过、链接爆炸：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">[100%] Linking CXX executable pit3.exe<br>ld.exe: CMakeFiles\pit3.dir/objects.a(main.cpp.obj):main.cpp:(.text+0x18):<br>        undefined reference to `add(int, int)&#x27;<br>collect2.exe: error: ld returned 1 exit status<br></code></pre></td></tr></table></figure>
+
+<p><code>undefined reference</code> + 你确定声明过这个函数 &#x3D; <strong>链接清单里少了库</strong>，回去补 <code>target_link_libraries</code>。</p>
+<h2 id="九、踩坑记录（全部真机触发，输出原样）"><a href="#九、踩坑记录（全部真机触发，输出原样）" class="headerlink" title="九、踩坑记录（全部真机触发，输出原样）"></a>九、踩坑记录（全部真机触发，输出原样）</h2><ol>
+<li><strong>不指定生成器，CMake 4.5.1 默认选了 NMake Makefiles</strong>，而机器上没有 nmake，configure 直接失败：<code>Running &#39;nmake&#39; &#39;-?&#39; failed with: no such file or directory</code> → Windows + MinGW 环境务必显式 <code>-G &quot;MinGW Makefiles&quot;</code></li>
+<li><strong>源码路径含中文，MinGW Makefiles 构建必炸</strong>：把实验放在含”博客”二字的目录下，configure 能过，build 报 <code>No rule to make target &#39;.../博客/.../hello.cpp&#39;</code> → mingw32-make 处理不了非 ASCII 路径，实验目录一律用纯英文路径（本次实验为此搬到了 <code>cmake-lab/</code>）</li>
+<li><strong>命令名笔误</strong> <code>cmake_minimum required</code> → <code>Parse error. Expected &quot;(&quot;, got identifier with text &quot;required&quot;.</code>（见第二节）</li>
+<li><strong>忘写 target_link_libraries</strong> → 编译期毫无征兆，链接期 <code>undefined reference to &#39;add(int, int)&#39;</code>（见第八节）</li>
+<li><strong>忘写 target_include_directories</strong> → <code>fatal error: animal.h: No such file or directory</code>（见第八节）</li>
+<li><strong><code>&quot;ok&quot; LESS 233</code> 在 CMake 4.x 上为假</strong>，旧版笔记的结论已过时；字符串比较用 <code>STRLESS</code> &#x2F; <code>MATCHES</code>（见第三节）</li>
+</ol>
+<h2 id="十、小结"><a href="#十、小结" class="headerlink" title="十、小结"></a>十、小结</h2><ul>
+<li>CMake 只做”翻译”：<code>CMakeLists.txt</code> → 构建系统文件 → 原生工具（make&#x2F;gcc）真正干活；两阶段 &#x3D; configure+generate 一次、build 一次</li>
+<li>语法速记：变量都是字符串、列表是分号串；<code>function</code> 有作用域副本（回传靠 <code>PARENT_SCOPE</code>）；命令名不分大小写，但<strong>拼写错误会在 configure 时立刻报 Parse error</strong></li>
+<li>工程组织以”嵌套 CMakeLists + target_* 命令”为标准；链接写目标名，头文件路径靠 PUBLIC 传递</li>
+<li>静态库 <code>.a</code> 链接期拷贝、独立运行；动态库 <code>.dll</code> 运行期加载、需随身携带；MinGW 下动态库会额外产出 <code>.dll.a</code> 导入库</li>
+<li>永远显式设置 <code>CMAKE_BUILD_TYPE</code>，永远 out-of-source 构建，Windows 上永远指定 <code>-G</code></li>
+</ul>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://cmake.org/cmake/help/latest/">CMake 官方文档（含 cmake-language、各命令手册）</a></li>
+<li><a target="_blank" rel="noopener" href="https://cliutils.gitlab.io/modern-cmake/">Modern CMake（著名的实践指南）</a></li>
+<li><a target="_blank" rel="noopener" href="https://crascit.com/professional-cmake/">Professional CMake: A Practical Guide</a>（进阶书）</li>
+<li>本次实验全部源码与日志：<code>cmake-lab/</code>（exp01<del>exp08，results&#x2F;01</del>08 号日志）</li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Linux/" class="category-chain-item">Linux</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/CMake/" class="print-no-link">#CMake</a>
+      
+        <a href="/tags/C/" class="print-no-link">#C++</a>
+      
+        <a href="/tags/%E6%9E%84%E5%BB%BA%E5%B7%A5%E5%85%B7/" class="print-no-link">#构建工具</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/11/18/freertos-01-introduction/" title="FreeRTOS 学习笔记（一）：初识 FreeRTOS —— 从裸机到多任务">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">FreeRTOS 学习笔记（一）：初识 FreeRTOS —— 从裸机到多任务</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2023/05/04/redis_details/" title="Redis 详解：核心概念 + 本机实测（Redis 8.12）">
+                        <span class="hidden-mobile">Redis 详解：核心概念 + 本机实测（Redis 8.12）</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

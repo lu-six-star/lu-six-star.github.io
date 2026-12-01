@@ -1,0 +1,766 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="旧版笔记是 2022 年写的 Gitee 镜像手动改 install.sh 那套，但 Oh My Zsh 现在已经原生支持通过环境变量指定仓库源了，不用再 sed 脚本。主题只提了默认的，插件只提了 autosuggestions 和 syntax-highlighting。这次重写：Gitee 镜像（新旧两种方式都给）、主题对比（agnoster &#x2F; powerlevel10k 值得">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Oh My Zsh 从 Gitee 镜像到插件体系">
+<meta property="og:url" content="https://lu-six-star.github.io/2022/09/23/oh_my_zsh_guide/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="旧版笔记是 2022 年写的 Gitee 镜像手动改 install.sh 那套，但 Oh My Zsh 现在已经原生支持通过环境变量指定仓库源了，不用再 sed 脚本。主题只提了默认的，插件只提了 autosuggestions 和 syntax-highlighting。这次重写：Gitee 镜像（新旧两种方式都给）、主题对比（agnoster &#x2F; powerlevel10k 值得">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/zsh-cover.png">
+<meta property="article:published_time" content="2022-09-23T02:21:12.000Z">
+<meta property="article:modified_time" content="2026-12-01T06:01:29.385Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="Zsh">
+<meta property="article:tag" content="Oh My Zsh">
+<meta property="article:tag" content="终端">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/zsh-cover.png">
+  
+  
+  
+  <title>Oh My Zsh 从 Gitee 镜像到插件体系 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/zsh-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="Oh My Zsh 从 Gitee 镜像到插件体系"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2022-09-23 10:21" pubdate>
+          2022年9月23日 上午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          6.5k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          55 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Oh My Zsh 从 Gitee 镜像到插件体系</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>旧版笔记是 2022 年写的 Gitee 镜像手动改 install.sh 那套，但 Oh My Zsh 现在已经原生支持通过环境变量指定仓库源了，不用再 sed 脚本。主题只提了默认的，插件只提了 autosuggestions 和 syntax-highlighting。这次重写：Gitee 镜像（新旧两种方式都给）、主题对比（agnoster &#x2F; powerlevel10k 值得看）、8 个必装插件 + Windows 上 Git Bash + zsh 的玩法。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="Oh-My-Zsh-是什么"><a href="#Oh-My-Zsh-是什么" class="headerlink" title="Oh My Zsh 是什么"></a>Oh My Zsh 是什么</h2><p>zsh（Z Shell）是一个比 bash 更强大的交互式 Shell——自动补全更智能、通配符更灵活、插件体系更成熟。Oh My Zsh 就是 zsh 的配置框架：帮你管理主题、分发插件、维护 <code>.zshrc</code>。</p>
+<p>它<strong>不是</strong>一个独立的 Shell——底层还是 zsh，Oh My Zsh 只是在 zsh 启动时帮你加载一堆插件和主题配置。</p>
+<h2 id="架构总览"><a href="#架构总览" class="headerlink" title="架构总览"></a>架构总览</h2><p><img src="/images/oh-my-zsh-arch.png" srcset="/img/loading.gif" lazyload alt="Oh My Zsh 架构与插件体系"></p>
+<h2 id="一、安装-zsh"><a href="#一、安装-zsh" class="headerlink" title="一、安装 zsh"></a>一、安装 zsh</h2><h3 id="Linux"><a href="#Linux" class="headerlink" title="Linux"></a>Linux</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># Debian/Ubuntu</span><br>sudo apt install zsh -y<br><br><span class="hljs-comment"># CentOS/RHEL</span><br>sudo yum install zsh -y<br><br><span class="hljs-comment"># 设为默认 Shell</span><br>chsh -s $(<span class="hljs-built_in">which</span> zsh)<br><span class="hljs-comment"># 输入密码，然后重新登录</span><br></code></pre></td></tr></table></figure>
+
+<h3 id="macOS（系统自带）"><a href="#macOS（系统自带）" class="headerlink" title="macOS（系统自带）"></a>macOS（系统自带）</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># macOS Catalina+ 默认 Shell 就是 zsh</span><br><span class="hljs-comment"># 确认一下</span><br><span class="hljs-built_in">echo</span> <span class="hljs-variable">$SHELL</span><br><span class="hljs-comment"># 返回 /bin/zsh 就对了</span><br></code></pre></td></tr></table></figure>
+
+<h3 id="Windows（Git-Bash-zsh）"><a href="#Windows（Git-Bash-zsh）" class="headerlink" title="Windows（Git Bash + zsh）"></a>Windows（Git Bash + zsh）</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 用 scoop</span><br>scoop install zsh<br><br><span class="hljs-comment"># 或者 Git Bash 里直接装（需要有 git）</span><br><span class="hljs-comment"># Git Bash 自带 sh.exe，zsh 可以装到 Git Bash 环境里</span><br></code></pre></td></tr></table></figure>
+
+<h2 id="二、安装-Oh-My-Zsh"><a href="#二、安装-Oh-My-Zsh" class="headerlink" title="二、安装 Oh My Zsh"></a>二、安装 Oh My Zsh</h2><h3 id="方式-1：官方一键脚本（GitHub-源）"><a href="#方式-1：官方一键脚本（GitHub-源）" class="headerlink" title="方式 1：官方一键脚本（GitHub 源）"></a>方式 1：官方一键脚本（GitHub 源）</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs bash">sh -c <span class="hljs-string">&quot;<span class="hljs-subst">$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)</span>&quot;</span><br><span class="hljs-comment"># 或</span><br>sh -c <span class="hljs-string">&quot;<span class="hljs-subst">$(wget https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh -O -)</span>&quot;</span><br></code></pre></td></tr></table></figure>
+
+<p><strong>问题</strong>：国内访问 GitHub Raw 经常超时或很慢。</p>
+<h3 id="方式-2：Gitee-镜像源（推荐）"><a href="#方式-2：Gitee-镜像源（推荐）" class="headerlink" title="方式 2：Gitee 镜像源（推荐）"></a>方式 2：Gitee 镜像源（推荐）</h3><p>Oh My Zsh 官方支持通过环境变量指定仓库地址。不需要手动改 install.sh 了：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 新版（推荐）：环境变量方式</span><br><span class="hljs-built_in">export</span> REPO=mirrors/oh-my-zsh<br><span class="hljs-built_in">export</span> REMOTE=https://gitee.com/<span class="hljs-variable">$&#123;REPO&#125;</span>.git<br>sh -c <span class="hljs-string">&quot;<span class="hljs-subst">$(curl -fsSL https://gitee.com/mirrors/oh-my-zsh/raw/master/tools/install.sh)</span>&quot;</span><br></code></pre></td></tr></table></figure>
+
+<h3 id="方式-3：手动改-install-sh（旧方法，现在不用了）"><a href="#方式-3：手动改-install-sh（旧方法，现在不用了）" class="headerlink" title="方式 3：手动改 install.sh（旧方法，现在不用了）"></a>方式 3：手动改 install.sh（旧方法，现在不用了）</h3><p>旧版笔记里那种 sed 修改 REMOTE 变量的方式，是 2022 年的 workaround。现在脚本已经支持上面的环境变量方式，不过如果一定要手动来：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs bash">wget https://gitee.com/mirrors/oh-my-zsh/raw/master/tools/install.sh<br>sed -i <span class="hljs-string">&#x27;s|ohmyzsh/ohmyzsh|mirrors/oh-my-zsh|g; s|https://github.com/|https://gitee.com/|g&#x27;</span> install.sh<br>sh install.sh<br></code></pre></td></tr></table></figure>
+
+<h3 id="安装后切换到-Gitee-源"><a href="#安装后切换到-Gitee-源" class="headerlink" title="安装后切换到 Gitee 源"></a>安装后切换到 Gitee 源</h3><p>如果已经装好了但走的是 GitHub 源，可以改 remote：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">cd</span> ~/.oh-my-zsh<br>git remote -v   <span class="hljs-comment"># 看当前源</span><br>git remote set-url origin https://gitee.com/mirrors/oh-my-zsh.git<br>git pull        <span class="hljs-comment"># 从 Gitee 拉</span><br></code></pre></td></tr></table></figure>
+
+<h2 id="三、主题选择"><a href="#三、主题选择" class="headerlink" title="三、主题选择"></a>三、主题选择</h2><p><code>~/.zshrc</code> 里改 <code>ZSH_THEME</code>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash">ZSH_THEME=<span class="hljs-string">&quot;robbyrussell&quot;</span>   <span class="hljs-comment"># 默认</span><br></code></pre></td></tr></table></figure>
+
+<h3 id="热门主题对比"><a href="#热门主题对比" class="headerlink" title="热门主题对比"></a>热门主题对比</h3><table>
+<thead>
+<tr>
+<th>主题</th>
+<th>亮点</th>
+<th>适合</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>robbyrussell</strong>（默认）</td>
+<td>简洁，Git branch 显示</td>
+<td>新手 &#x2F; 简洁党</td>
+</tr>
+<tr>
+<td><strong>agnoster</strong></td>
+<td>Powerline 风格，显示 Git status &#x2F; Python venv &#x2F; AWS profile</td>
+<td>Git 用户 &#x2F; 视觉享受</td>
+</tr>
+<tr>
+<td><strong>powerlevel10k</strong></td>
+<td>agnoster 的现代化重写，可配置项极多</td>
+<td>极客 &#x2F; 追求完美</td>
+</tr>
+<tr>
+<td>ys</td>
+<td>极简，Git branch + 退出码</td>
+<td>轻量用户</td>
+</tr>
+<tr>
+<td>honukai</td>
+<td>彩色 + Git 图标</td>
+<td>好看党</td>
+</tr>
+</tbody></table>
+<h3 id="powerlevel10k-安装（最推荐）"><a href="#powerlevel10k-安装（最推荐）" class="headerlink" title="powerlevel10k 安装（最推荐）"></a>powerlevel10k 安装（最推荐）</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash">git <span class="hljs-built_in">clone</span> --depth=1 https://github.com/romkatv/powerlevel10k.git <span class="hljs-variable">$&#123;ZSH_CUSTOM:-<span class="hljs-variable">$HOME</span>/.oh-my-zsh/custom&#125;</span>/themes/powerlevel10k<br></code></pre></td></tr></table></figure>
+
+<p>Gitee 镜像：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash">git <span class="hljs-built_in">clone</span> --depth=1 https://gitee.com/romkatv/powerlevel10k.git <span class="hljs-variable">$&#123;ZSH_CUSTOM:-<span class="hljs-variable">$HOME</span>/.oh-my-zsh/custom&#125;</span>/themes/powerlevel10k<br></code></pre></td></tr></table></figure>
+
+<p>然后在 <code>.zshrc</code> 里：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash">ZSH_THEME=<span class="hljs-string">&quot;powerlevel10k/powerlevel10k&quot;</span><br></code></pre></td></tr></table></figure>
+
+<p>首次启动会跑配置向导（10 分钟，体验极佳），问你要不要图标、分段显示什么、字体颜色等。</p>
+<h3 id="Nerd-Font（图标支持）"><a href="#Nerd-Font（图标支持）" class="headerlink" title="Nerd Font（图标支持）"></a>Nerd Font（图标支持）</h3><p>agnoster &#x2F; powerlevel10k 等主题需要 Powerline&#x2F;Nerd Font 才能显示图标。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># macOS</span><br>brew install --cask font-meslo-lg-nerd-font<br><br><span class="hljs-comment"># 或手动下载 MesloLGS NF（最推荐）</span><br><span class="hljs-comment"># https://github.com/romkatv/powerlevel10k#meslo-nerd-font-patched-for-powerlevel10k</span><br></code></pre></td></tr></table></figure>
+
+<p>然后在终端里把字体改成 MesloLGS NF。</p>
+<h2 id="四、必装插件"><a href="#四、必装插件" class="headerlink" title="四、必装插件"></a>四、必装插件</h2><p>Oh My Zsh 内置了 100+ 插件，直接在 <code>plugins=(git)</code> 里加名字就行。第三方插件用 <code>git clone</code> 装到 <code>~/.oh-my-zsh/custom/plugins/</code> 目录。</p>
+<h3 id="4-1-内置插件（零配置）"><a href="#4-1-内置插件（零配置）" class="headerlink" title="4.1 内置插件（零配置）"></a>4.1 内置插件（零配置）</h3><table>
+<thead>
+<tr>
+<th>插件</th>
+<th>作用</th>
+<th>加进 plugins 数组</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>git</strong></td>
+<td>200+ Git 别名：<code>gst</code>&#x3D;git status, <code>gp</code>&#x3D;git push, <code>gco</code>&#x3D;git checkout</td>
+<td><code>git</code></td>
+</tr>
+<tr>
+<td><strong>sudo</strong></td>
+<td>连按两次 ESC 自动在命令前加 <code>sudo</code></td>
+<td><code>sudo</code></td>
+</tr>
+<tr>
+<td><strong>docker</strong></td>
+<td>Docker &#x2F; docker-compose 别名 + 补全</td>
+<td><code>docker</code></td>
+</tr>
+<tr>
+<td><strong>history-substring-search</strong></td>
+<td>输入子串 + 上下箭头搜历史命令</td>
+<td><code>history-substring-search</code></td>
+</tr>
+</tbody></table>
+<h3 id="4-2-第三方插件（必装-2-个）"><a href="#4-2-第三方插件（必装-2-个）" class="headerlink" title="4.2 第三方插件（必装 2 个）"></a>4.2 第三方插件（必装 2 个）</h3><h4 id="zsh-autosuggestions（灰色提示历史，按-→-补全）"><a href="#zsh-autosuggestions（灰色提示历史，按-→-补全）" class="headerlink" title="zsh-autosuggestions（灰色提示历史，按 → 补全）"></a>zsh-autosuggestions（灰色提示历史，按 → 补全）</h4><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># GitHub 源</span><br>git <span class="hljs-built_in">clone</span> https://github.com/zsh-users/zsh-autosuggestions <span class="hljs-variable">$&#123;ZSH_CUSTOM:-~/.oh-my-zsh/custom&#125;</span>/plugins/zsh-autosuggestions<br><br><span class="hljs-comment"># Gitee 镜像</span><br>git <span class="hljs-built_in">clone</span> https://gitee.com/mirrors/zsh-autosuggestions <span class="hljs-variable">$&#123;ZSH_CUSTOM:-~/.oh-my-zsh/custom&#125;</span>/plugins/zsh-autosuggestions<br></code></pre></td></tr></table></figure>
+
+<p>效果：你输 <code>git co</code>，命令行后面灰色飘着 <code>git commit -m &quot;fix bug&quot;</code>——这是历史里你敲过的，按 → 就补全。</p>
+<h4 id="zsh-syntax-highlighting（实时语法高亮）"><a href="#zsh-syntax-highlighting（实时语法高亮）" class="headerlink" title="zsh-syntax-highlighting（实时语法高亮）"></a>zsh-syntax-highlighting（实时语法高亮）</h4><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># GitHub 源</span><br>git <span class="hljs-built_in">clone</span> https://github.com/zsh-users/zsh-syntax-highlighting.git <span class="hljs-variable">$&#123;ZSH_CUSTOM:-~/.oh-my-zsh/custom&#125;</span>/plugins/zsh-syntax-highlighting<br><br><span class="hljs-comment"># Gitee 镜像</span><br>git <span class="hljs-built_in">clone</span> https://gitee.com/mirrors/zsh-syntax-highlighting <span class="hljs-variable">$&#123;ZSH_CUSTOM:-~/.oh-my-zsh/custom&#125;</span>/plugins/zsh-syntax-highlighting<br></code></pre></td></tr></table></figure>
+
+<p>效果：正确命令显示绿色，不存在的命令显示红色，<code>echo</code> 参数也会变色。</p>
+<h3 id="4-3-推荐装的其他"><a href="#4-3-推荐装的其他" class="headerlink" title="4.3 推荐装的其他"></a>4.3 推荐装的其他</h3><h4 id="fzf（模糊查找）"><a href="#fzf（模糊查找）" class="headerlink" title="fzf（模糊查找）"></a>fzf（模糊查找）</h4><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 先装 fzf 本体</span><br>brew install fzf                    <span class="hljs-comment"># macOS / Linuxbrew</span><br>scoop install fzf                   <span class="hljs-comment"># Windows</span><br>sudo apt install fzf -y             <span class="hljs-comment"># Debian/Ubuntu</span><br><br><span class="hljs-comment"># 插件（内置的，加进 plugins 数组）</span><br><span class="hljs-comment"># plugins=(... fzf)</span><br></code></pre></td></tr></table></figure>
+
+<p>效果：Ctrl+R 搜历史、Ctrl+T 搜文件、Alt+C 模糊进目录。</p>
+<h4 id="zsh-completions（补全增强）"><a href="#zsh-completions（补全增强）" class="headerlink" title="zsh-completions（补全增强）"></a>zsh-completions（补全增强）</h4><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs bash">git <span class="hljs-built_in">clone</span> https://github.com/zsh-users/zsh-completions <span class="hljs-variable">$&#123;ZSH_CUSTOM:-~/.oh-my-zsh/custom&#125;</span>/plugins/zsh-completions<br><span class="hljs-comment"># plugins=(... zsh-completions)</span><br></code></pre></td></tr></table></figure>
+
+<h2 id="五、完整-zshrc-模板"><a href="#五、完整-zshrc-模板" class="headerlink" title="五、完整 .zshrc 模板"></a>五、完整 .zshrc 模板</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># ========== Oh My Zsh ==========</span><br><span class="hljs-built_in">export</span> ZSH=<span class="hljs-string">&quot;<span class="hljs-variable">$HOME</span>/.oh-my-zsh&quot;</span><br><br><span class="hljs-comment"># 主题（选一个）</span><br>ZSH_THEME=<span class="hljs-string">&quot;powerlevel10k/powerlevel10k&quot;</span><br><span class="hljs-comment"># ZSH_THEME=&quot;robbyrussell&quot;</span><br><br><span class="hljs-comment"># 插件（按顺序写，zsh-syntax-highlighting 必须放最后）</span><br>plugins=(<br>    git                          <span class="hljs-comment"># Oh My Zsh 内置</span><br>    sudo                         <span class="hljs-comment"># 内置，双击 ESC 加 sudo</span><br>    docker                       <span class="hljs-comment"># 内置</span><br>    history-substring-search     <span class="hljs-comment"># 内置</span><br>    zsh-autosuggestions          <span class="hljs-comment"># 第三方，灰色提示</span><br>    fzf                          <span class="hljs-comment"># 内置，模糊查找</span><br>)<br><br><span class="hljs-comment"># source oh-my-zsh.sh</span><br><span class="hljs-built_in">source</span> <span class="hljs-variable">$ZSH</span>/oh-my-zsh.sh<br><br><span class="hljs-comment"># ========== 基础配置 ==========</span><br><br><span class="hljs-comment"># 历史记录</span><br>HISTFILE=~/.zsh_history<br>HISTSIZE=10000<br>SAVEHIST=10000<br><span class="hljs-built_in">setopt</span> SHARE_HISTORY        <span class="hljs-comment"># 多终端共享历史</span><br><br><span class="hljs-comment"># 补全不区分大小写</span><br><span class="hljs-built_in">zstyle</span> <span class="hljs-string">&#x27;:completion:*&#x27;</span> matcher-list <span class="hljs-string">&#x27;m:&#123;a-zA-Z&#125;=&#123;A-Za-z&#125;&#x27;</span><br><br><span class="hljs-comment"># ========== 别名 ==========</span><br><span class="hljs-built_in">alias</span> ll=<span class="hljs-string">&#x27;ls -la&#x27;</span><br><span class="hljs-built_in">alias</span> ..=<span class="hljs-string">&#x27;cd ..&#x27;</span><br><span class="hljs-built_in">alias</span> ...=<span class="hljs-string">&#x27;cd ../..&#x27;</span><br><span class="hljs-built_in">alias</span> grep=<span class="hljs-string">&#x27;grep --color=auto&#x27;</span><br><br><span class="hljs-comment"># Git 别名（不用 git 插件自带的 gco/gst 等，自己写更可控）</span><br><span class="hljs-built_in">alias</span> gs=<span class="hljs-string">&#x27;git status&#x27;</span><br><span class="hljs-built_in">alias</span> ga=<span class="hljs-string">&#x27;git add&#x27;</span><br><span class="hljs-built_in">alias</span> gc=<span class="hljs-string">&#x27;git commit&#x27;</span><br><span class="hljs-built_in">alias</span> gp=<span class="hljs-string">&#x27;git push&#x27;</span><br><span class="hljs-built_in">alias</span> gl=<span class="hljs-string">&#x27;git pull&#x27;</span><br><span class="hljs-built_in">alias</span> gd=<span class="hljs-string">&#x27;git diff&#x27;</span><br><span class="hljs-built_in">alias</span> gb=<span class="hljs-string">&#x27;git branch&#x27;</span><br><br><span class="hljs-comment"># ========== 代理（如果需要）==========</span><br><span class="hljs-function"><span class="hljs-title">proxy_on</span></span>() &#123;<br>    <span class="hljs-built_in">export</span> HTTP_PROXY=<span class="hljs-string">&quot;http://127.0.0.1:7897&quot;</span><br>    <span class="hljs-built_in">export</span> HTTPS_PROXY=<span class="hljs-string">&quot;http://127.0.0.1:7897&quot;</span><br>    <span class="hljs-built_in">export</span> ALL_PROXY=<span class="hljs-string">&quot;http://127.0.0.1:7897&quot;</span><br>    <span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;✅ Proxy ON&quot;</span><br>&#125;<br><span class="hljs-function"><span class="hljs-title">proxy_off</span></span>() &#123;<br>    <span class="hljs-built_in">unset</span> HTTP_PROXY HTTPS_PROXY ALL_PROXY<br>    <span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;❌ Proxy OFF&quot;</span><br>&#125;<br><br><span class="hljs-comment"># ========== 最后：语法高亮必须放最后 ==========</span><br><span class="hljs-comment"># （plugins 里没加，是因为必须 source oh-my-zsh.sh 之后才能 source 这个）</span><br><span class="hljs-built_in">source</span> <span class="hljs-variable">$&#123;ZSH_CUSTOM:-~/.oh-my-zsh/custom&#125;</span>/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh<br><br><span class="hljs-comment"># powerlevel10k 配置（如果用这个主题）</span><br><span class="hljs-comment"># [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh</span><br></code></pre></td></tr></table></figure>
+
+<p>重载配置：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">source</span> ~/.zshrc<br></code></pre></td></tr></table></figure>
+
+<h2 id="六、常见问题"><a href="#六、常见问题" class="headerlink" title="六、常见问题"></a>六、常见问题</h2><h3 id="Q-prompt-里图标是方块-问号？"><a href="#Q-prompt-里图标是方块-问号？" class="headerlink" title="Q: prompt 里图标是方块 &#x2F; 问号？"></a>Q: prompt 里图标是方块 &#x2F; 问号？</h3><p>A: 终端字体不是 Nerd Font。换成 MesloLGS NF（最推荐）或其他 Nerd Font。</p>
+<h3 id="Q-zsh-autosuggestions-灰色提示不出来？"><a href="#Q-zsh-autosuggestions-灰色提示不出来？" class="headerlink" title="Q: zsh-autosuggestions 灰色提示不出来？"></a>Q: zsh-autosuggestions 灰色提示不出来？</h3><p>A: 检查是不是装到了正确的 plugins 目录，且 plugins 数组里加了名字。</p>
+<h3 id="Q-装了新插件怎么生效？"><a href="#Q-装了新插件怎么生效？" class="headerlink" title="Q: 装了新插件怎么生效？"></a>Q: 装了新插件怎么生效？</h3><p>A: <code>source ~/.zshrc</code> 或关掉终端重开。</p>
+<h3 id="Q-Git-Bash-里能用吗？"><a href="#Q-Git-Bash-里能用吗？" class="headerlink" title="Q: Git Bash 里能用吗？"></a>Q: Git Bash 里能用吗？</h3><p>A: 能。Windows Git Bash + scoop install zsh + 手动启动 zsh 即可。不过 Nerd Font 图标在 Git Bash 终端里可能显示不全，建议用 Windows Terminal。</p>
+<h3 id="Q-和-bash-配置共存吗？"><a href="#Q-和-bash-配置共存吗？" class="headerlink" title="Q: 和 bash 配置共存吗？"></a>Q: 和 bash 配置共存吗？</h3><p>A: 可以。<code>.zshrc</code> 和 <code>.bashrc</code> 互不干扰——zsh 只读 <code>.zshrc</code>，bash 只读 <code>.bashrc</code>。</p>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>装 zsh</td>
+<td><code>sudo apt install zsh -y</code> &#x2F; <code>scoop install zsh</code></td>
+</tr>
+<tr>
+<td>设为默认</td>
+<td><code>chsh -s $(which zsh)</code></td>
+</tr>
+<tr>
+<td>装 Oh My Zsh</td>
+<td><code>export REPO=mirrors/oh-my-zsh; sh -c &quot;$(curl -fsSL https://gitee.com/mirrors/oh-my-zsh/raw/master/tools/install.sh)&quot;</code></td>
+</tr>
+<tr>
+<td>换主题</td>
+<td>改 <code>.zshrc</code> 的 <code>ZSH_THEME</code></td>
+</tr>
+<tr>
+<td>装第三方插件</td>
+<td><code>git clone &lt;repo&gt; $&#123;ZSH_CUSTOM:-~/.oh-my-zsh/custom&#125;/plugins/&lt;name&gt;</code></td>
+</tr>
+<tr>
+<td>重载配置</td>
+<td><code>source ~/.zshrc</code></td>
+</tr>
+</tbody></table>
+<p><strong>最小组合</strong>：robbyrussell 主题 + git + sudo + autosuggestions + syntax-highlighting，这套已经让 shell 体验提升一个档次了。powerlevel10k 值得花 30 分钟配置一次。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://github.com/ohmyzsh/ohmyzsh">Oh My Zsh GitHub</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/ohmyzsh/ohmyzsh/tree/master/plugins">Oh My Zsh 官方插件列表</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/romkatv/powerlevel10k">powerlevel10k</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/zsh-users/zsh-autosuggestions">zsh-autosuggestions</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/zsh-users/zsh-syntax-highlighting">zsh-syntax-highlighting</a></li>
+<li><a target="_blank" rel="noopener" href="https://gitee.com/mirrors/oh-my-zsh">Gitee oh-my-zsh 镜像</a></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Shell/" class="category-chain-item">Shell</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Zsh/" class="print-no-link">#Zsh</a>
+      
+        <a href="/tags/Oh-My-Zsh/" class="print-no-link">#Oh My Zsh</a>
+      
+        <a href="/tags/%E7%BB%88%E7%AB%AF/" class="print-no-link">#终端</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2022/09/23/wsl_proxy_setup/" title="WSL2 代理配置：桥接 Windows Clash 到 WSL">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">WSL2 代理配置：桥接 Windows Clash 到 WSL</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2022/09/23/win_powershell_proxy/" title="Windows 代理实战：PowerShell + 各工具配置（Clash Verge / mihomo）">
+                        <span class="hidden-mobile">Windows 代理实战：PowerShell + 各工具配置（Clash Verge / mihomo）</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

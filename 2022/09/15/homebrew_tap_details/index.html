@@ -1,0 +1,807 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="旧版笔记列了几个 tap 命令和推荐仓库，但三个关键问题没讲透：Tap 到底是什么机制？brew tap user&#x2F;repo 这行背后发生了什么？自建一个 Tap 分发包给团队到底要几步？这次推倒重写：用 Homebrew 官方最新文档（docs.brew.sh&#x2F;Taps）做主线，补全架构图、命令流程图、Tap Trust 安全机制和自建 Tap 实操。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Homebrew Tap 详解：从扩容仓库到自建分发">
+<meta property="og:url" content="https://lu-six-star.github.io/2022/09/15/homebrew_tap_details/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="旧版笔记列了几个 tap 命令和推荐仓库，但三个关键问题没讲透：Tap 到底是什么机制？brew tap user&#x2F;repo 这行背后发生了什么？自建一个 Tap 分发包给团队到底要几步？这次推倒重写：用 Homebrew 官方最新文档（docs.brew.sh&#x2F;Taps）做主线，补全架构图、命令流程图、Tap Trust 安全机制和自建 Tap 实操。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/homebrew-cover.png">
+<meta property="article:published_time" content="2022-09-15T08:38:59.000Z">
+<meta property="article:modified_time" content="2026-12-01T03:07:21.305Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="Homebrew">
+<meta property="article:tag" content="macOS">
+<meta property="article:tag" content="包管理">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/homebrew-cover.png">
+  
+  
+  
+  <title>Homebrew Tap 详解：从扩容仓库到自建分发 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/homebrew-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="Homebrew Tap 详解：从扩容仓库到自建分发"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2022-09-15 16:38" pubdate>
+          2022年9月15日 下午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          4.8k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          41 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Homebrew Tap 详解：从扩容仓库到自建分发</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>旧版笔记列了几个 tap 命令和推荐仓库，但三个关键问题没讲透：Tap 到底是什么机制？<code>brew tap user/repo</code> 这行背后发生了什么？自建一个 Tap 分发包给团队到底要几步？这次推倒重写：用 Homebrew 官方最新文档（docs.brew.sh&#x2F;Taps）做主线，补全架构图、命令流程图、Tap Trust 安全机制和自建 Tap 实操。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="一、为什么需要-Tap：默认仓库的天花板"><a href="#一、为什么需要-Tap：默认仓库的天花板" class="headerlink" title="一、为什么需要 Tap：默认仓库的天花板"></a>一、为什么需要 Tap：默认仓库的天花板</h2><p>Homebrew 默认有两个内建仓库：</p>
+<table>
+<thead>
+<tr>
+<th>仓库</th>
+<th>内容</th>
+<th>规模（约）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>homebrew/core</code></td>
+<td>命令行工具 Formulae</td>
+<td>4000+</td>
+</tr>
+<tr>
+<td><code>homebrew/cask</code></td>
+<td>GUI 应用 Casks</td>
+<td>3000+</td>
+</tr>
+</tbody></table>
+<p>但这俩仓库装完就 7000 多，远远不够用。实际开发中经常遇到的几个缺口：</p>
+<ul>
+<li><strong>旧版本软件</strong>：<code>brew install python</code> 只能装最新版（现在是 3.13），但生产环境可能需要 <code>python@2.7</code> 或 <code>python@3.9</code></li>
+<li><strong>小众开发工具</strong>：某些只在特定领域使用的工具（比如特定硬件的 SDK、内部 CLI）</li>
+<li><strong>字体和驱动</strong>：macOS 上装字体、打印机驱动，默认仓库不管</li>
+<li><strong>公司内部工具</strong>：团队自研的命令行工具，不可能提交到官方仓库</li>
+</ul>
+<p>这就是 Tap 存在的理由——<strong>让任何人都能成为 Homebrew 的包提供者</strong>。</p>
+<h2 id="二、Tap-是什么：架构总览"><a href="#二、Tap-是什么：架构总览" class="headerlink" title="二、Tap 是什么：架构总览"></a>二、Tap 是什么：架构总览</h2><p>简单说，Tap 就是一个 Git 仓库，里面放 Formulae（<code>.rb</code> 文件）或 Casks。Homebrew 把它克隆到本地，然后 <code>brew search</code>、<code>brew install</code> 这些命令就能在里面找到东西。</p>
+<p><img src="/images/homebrew-tap-architecture.png" srcset="/img/loading.gif" lazyload alt="Homebrew Tap 扩展架构"></p>
+<p>上图展示了核心区别：</p>
+<ul>
+<li><strong>默认仓库</strong>是 Homebrew 官方在 <code>brew install</code> 时自动包含的，<code>brew update</code> 自动同步，用户不需要 <code>brew tap</code> 任何东西就能用</li>
+<li><strong>Tap 仓库</strong>是第三方的，需要手动用 <code>brew tap</code> 命令添加，本质就是克隆一个 Git 仓库到 <code>~/Library/Taps/</code> 目录</li>
+</ul>
+<h3 id="命名约定"><a href="#命名约定" class="headerlink" title="命名约定"></a>命名约定</h3><p>GitHub 上的 Tap 仓库必须以 <code>homebrew-</code> 开头，这样才能用简写形式：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">brew tap homebrew/cask-fonts    # 自动映射到 github.com/homebrew/homebrew-cask-fonts<br>brew tap user/repo              # 自动映射到 github.com/user/homebrew-repo<br></code></pre></td></tr></table></figure>
+
+<p>如果你的仓库名不符合这个约定，或者仓库不在 GitHub 上，可以用双参数形式：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">brew tap myteam/tools https://gitlab.com/myteam/brew-tools.git<br></code></pre></td></tr></table></figure>
+
+<h2 id="三、brew-tap-命令全集"><a href="#三、brew-tap-命令全集" class="headerlink" title="三、brew tap 命令全集"></a>三、brew tap 命令全集</h2><p>官方文档（docs.brew.sh&#x2F;Taps）列出了所有子命令和参数，下面按功能分组。</p>
+<p><img src="/images/homebrew-tap-flow.png" srcset="/img/loading.gif" lazyload alt="brew tap 命令执行流程"></p>
+<h3 id="3-1-查看已添加的-Tap"><a href="#3-1-查看已添加的-Tap" class="headerlink" title="3.1 查看已添加的 Tap"></a>3.1 查看已添加的 Tap</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">$ brew tap<br>homebrew/cask<br>homebrew/cask-fonts<br>homebrew/core<br>petere/postgresql<br>beeftornado/rmtree<br></code></pre></td></tr></table></figure>
+
+<p>无参数调用，列出所有已添加的 tap。如果什么都没 tap 过，输出为空。</p>
+<h3 id="3-2-添加-Tap"><a href="#3-2-添加-Tap" class="headerlink" title="3.2 添加 Tap"></a>3.2 添加 Tap</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text"># 单参数（GitHub 仓库，自动补 homebrew- 前缀）<br>brew tap homebrew/cask-fonts<br><br># 双参数（指定任意 Git URL）<br>brew tap myteam/private-tools https://github.com/myteam/homebrew-tools.git<br></code></pre></td></tr></table></figure>
+
+<p>执行过程：</p>
+<ol>
+<li>解析 user&#x2F;repo 格式</li>
+<li>拼接完整 URL</li>
+<li><code>git clone</code> 到本地 <code>~/Library/Taps/user/homebrew-repo/</code></li>
+<li>更新 Homebrew 的搜索索引</li>
+</ol>
+<h3 id="3-3-从-Tap-安装软件"><a href="#3-3-从-Tap-安装软件" class="headerlink" title="3.3 从 Tap 安装软件"></a>3.3 从 Tap 安装软件</h3><p>添加 Tap 后有两种安装方式，官方推荐用<strong>完全限定名</strong>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text"># 推荐：明确指定来源，安全可控<br>brew install petere/postgresql/postgresql@14<br><br># 快捷：需要先 trust 整个 tap<br>brew trust --tap petere/postgresql<br>brew install postgresql@14<br></code></pre></td></tr></table></figure>
+
+<p>为什么推荐完全限定名？因为如果两个 tap 里有同名 formula（比如 <code>homebrew/core</code> 里有 <code>vim</code>，另一个 tap 也有改过的 <code>vim</code>），直接 <code>brew install vim</code> 会优先装 core 里的。你想用哪个就得写全路径。</p>
+<h3 id="3-4-移除-Tap"><a href="#3-4-移除-Tap" class="headerlink" title="3.4 移除 Tap"></a>3.4 移除 Tap</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">brew untap homebrew/cask-fonts<br></code></pre></td></tr></table></figure>
+
+<p>删除本地对应的 Git 仓库，Homebrew 后续不再加载其中的 formula 和 cask。</p>
+<h3 id="3-5-更新-Tap"><a href="#3-5-更新-Tap" class="headerlink" title="3.5 更新 Tap"></a>3.5 更新 Tap</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">brew update       # 更新所有 tap（包括默认仓库）<br>brew update user/repo   # 只更新指定的 tap<br></code></pre></td></tr></table></figure>
+
+<p><code>brew update</code> 底层就是对每个 tap 目录执行 <code>git pull</code>。</p>
+<h3 id="3-6-修复-Tap"><a href="#3-6-修复-Tap" class="headerlink" title="3.6 修复 Tap"></a>3.6 修复 Tap</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">brew tap --repair<br></code></pre></td></tr></table></figure>
+
+<p>两个用途：</p>
+<ul>
+<li>重建缺失的 manpage 和 shell-completion 符号链接</li>
+<li>修正远程引用（某些 tap 的上游仓库改了默认分支名）</li>
+</ul>
+<h3 id="3-7-创建自己的-Tap"><a href="#3-7-创建自己的-Tap" class="headerlink" title="3.7 创建自己的 Tap"></a>3.7 创建自己的 Tap</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">brew tap-new yourname/tap<br></code></pre></td></tr></table></figure>
+
+<p>一键创建本地目录结构并初始化 Git 仓库，然后你可以推送到 GitHub。这个命令是 Homebrew 官方提供的脚手架，省去了手动建目录的麻烦。</p>
+<h2 id="四、官方推荐的常用-Tap"><a href="#四、官方推荐的常用-Tap" class="headerlink" title="四、官方推荐的常用 Tap"></a>四、官方推荐的常用 Tap</h2><p>Homebrew 官方维护的几个 tap 最值得添加：</p>
+<table>
+<thead>
+<tr>
+<th>Tap</th>
+<th>用途</th>
+<th>安装命令</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>homebrew/cask-fonts</code></td>
+<td>2000+ 字体包</td>
+<td><code>brew tap homebrew/cask-fonts</code></td>
+</tr>
+<tr>
+<td><code>homebrew/cask-drivers</code></td>
+<td>硬件驱动</td>
+<td><code>brew tap homebrew/cask-drivers</code></td>
+</tr>
+<tr>
+<td><code>homebrew/cask-versions</code></td>
+<td>旧版本软件（python@2, java@8 等）</td>
+<td><code>brew tap homebrew/cask-versions</code></td>
+</tr>
+<tr>
+<td><code>homebrew/services</code></td>
+<td><code>brew services start/stop</code> 管理后台服务</td>
+<td><code>brew tap homebrew/services</code></td>
+</tr>
+<tr>
+<td><code>homebrew/aliases</code></td>
+<td><code>brew alias</code> 设置命令别名</td>
+<td><code>brew tap homebrew/aliases</code></td>
+</tr>
+<tr>
+<td><code>homebrew/livecheck</code></td>
+<td><code>brew livecheck</code> 检查可更新包</td>
+<td><code>brew tap homebrew/livecheck</code></td>
+</tr>
+</tbody></table>
+<p>一些值得关注的第三方 tap：</p>
+<table>
+<thead>
+<tr>
+<th>Tap</th>
+<th>亮点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>petere/postgresql</code></td>
+<td>PostgreSQL 多版本共存（9.6&#x2F;10&#x2F;11&#x2F;12&#x2F;13&#x2F;14&#x2F;15）</td>
+</tr>
+<tr>
+<td><code>beeftornado/rmtree</code></td>
+<td>彻底删除 formula 及其依赖（比 <code>brew uninstall</code> 干净）</td>
+</tr>
+<tr>
+<td><code>koekeishiya/yabai</code></td>
+<td>macOS 窗口管理器</td>
+</tr>
+<tr>
+<td><code>felixkratz/homebrew-sketchybar</code></td>
+<td>macOS 菜单栏增强</td>
+</tr>
+</tbody></table>
+<h2 id="五、Tap-Trust：安全机制（重要）"><a href="#五、Tap-Trust：安全机制（重要）" class="headerlink" title="五、Tap Trust：安全机制（重要）"></a>五、Tap Trust：安全机制（重要）</h2><p>Homebrew 从某个版本开始引入了 <strong>Tap Trust</strong> 机制，因为 tap 仓库里的代码会以你的用户权限运行——装了恶意 formula 就等于在你机器上执行了任意代码。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text"># 信任整个 tap<br>brew trust --tap user/repo<br><br># 只信任某个 formula（推荐，最小权限）<br>brew trust --formula user/repo/formula<br><br># 只信任某个 cask<br>brew trust --cask user/repo/cask<br></code></pre></td></tr></table></figure>
+
+<p>不信任也能装，但必须每次都写完全限定名 <code>brew install user/repo/formula</code>。Homebrew 这种”不信任就不给快捷方式”的设计，是一种隐式的安全防护。</p>
+<h2 id="六、自建-Tap-实操"><a href="#六、自建-Tap-实操" class="headerlink" title="六、自建 Tap 实操"></a>六、自建 Tap 实操</h2><p>假设你要分发包给团队，完整流程：</p>
+<h3 id="步骤-1：本地初始化"><a href="#步骤-1：本地初始化" class="headerlink" title="步骤 1：本地初始化"></a>步骤 1：本地初始化</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">brew tap-new yourname/tap<br># 自动创建 ~/Library/Taps/yourname/homebrew-tap/ 目录<br></code></pre></td></tr></table></figure>
+
+<h3 id="步骤-2：写-Formula"><a href="#步骤-2：写-Formula" class="headerlink" title="步骤 2：写 Formula"></a>步骤 2：写 Formula</h3><p>在 tap 目录下新建 Formula 文件（Ruby 格式）：</p>
+<figure class="highlight ruby"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs ruby"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Mytool</span> &lt; <span class="hljs-title class_ inherited__">Formula</span><br>  desc <span class="hljs-string">&quot;团队内部开发工具&quot;</span><br>  homepage <span class="hljs-string">&quot;https://github.com/yourname/yourtool&quot;</span><br>  url <span class="hljs-string">&quot;https://github.com/yourname/yourtool/archive/refs/tags/v1.0.0.tar.gz&quot;</span><br>  sha256 <span class="hljs-string">&quot;abc123...&quot;</span>  <span class="hljs-comment"># 包的 SHA256 校验和</span><br><br>  <span class="hljs-keyword">def</span> <span class="hljs-title function_">install</span><br>    bin.install <span class="hljs-string">&quot;yourtool&quot;</span><br>  <span class="hljs-keyword">end</span><br><span class="hljs-keyword">end</span><br></code></pre></td></tr></table></figure>
+
+<h3 id="步骤-3：推送到-GitHub"><a href="#步骤-3：推送到-GitHub" class="headerlink" title="步骤 3：推送到 GitHub"></a>步骤 3：推送到 GitHub</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text"># 用 gh CLI 创建仓库并推送<br>brew install gh<br>gh repo create yourname/homebrew-tap --push --public \<br>  --source &quot;$(brew --repository yourname/tap)&quot;<br></code></pre></td></tr></table></figure>
+
+<h3 id="步骤-4：团队成员安装"><a href="#步骤-4：团队成员安装" class="headerlink" title="步骤 4：团队成员安装"></a>步骤 4：团队成员安装</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">brew tap yourname/tap<br>brew install yourname/tap/mytool    # 完全限定名<br></code></pre></td></tr></table></figure>
+
+<h2 id="七、踩坑与注意事项"><a href="#七、踩坑与注意事项" class="headerlink" title="七、踩坑与注意事项"></a>七、踩坑与注意事项</h2><h3 id="1-仓库名不符合约定"><a href="#1-仓库名不符合约定" class="headerlink" title="1. 仓库名不符合约定"></a>1. 仓库名不符合约定</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text"># ❌ 仓库叫 tools，但 tap 时用 brew tap user/tools<br># 这会找 github.com/user/homebrew-tools，而不是 github.com/user/tools<br><br># ✅ 要么仓库改名为 homebrew-tools<br># ✅ 要么用双参数：brew tap user/tools https://github.com/user/tools.git<br></code></pre></td></tr></table></figure>
+
+<h3 id="2-同名-Formula-冲突"><a href="#2-同名-Formula-冲突" class="headerlink" title="2. 同名 Formula 冲突"></a>2. 同名 Formula 冲突</h3><p>如果 <code>homebrew/core</code> 有 <code>vim</code>，你的 tap 也有 <code>vim</code>，直接 <code>brew install vim</code> 只会装 core 的。必须写完全限定名。</p>
+<h3 id="3-卸载公式不会自动删依赖"><a href="#3-卸载公式不会自动删依赖" class="headerlink" title="3. 卸载公式不会自动删依赖"></a>3. 卸载公式不会自动删依赖</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text"># ❌ 卸载 postgresql 不会卸载它依赖的 openssl<br>brew uninstall postgresql<br><br># ✅ 用 beeftornado/rmtree 的 brew rmtree 彻底清除<br>brew tap beeftornado/rmtree<br>brew rmtree postgresql<br></code></pre></td></tr></table></figure>
+
+<h3 id="4-公司内部私有-Tap"><a href="#4-公司内部私有-Tap" class="headerlink" title="4. 公司内部私有 Tap"></a>4. 公司内部私有 Tap</h3><p>私有仓库需要处理认证。几种方案：</p>
+<ul>
+<li>用 SSH URL（需要提前配好 SSH key）</li>
+<li>用 GitHub Token 放在环境变量里</li>
+<li>用 Homebrew Fleet Management 的 unattended credentials 机制</li>
+</ul>
+<h3 id="5-Intel-Mac-vs-Apple-Silicon-的路径差异"><a href="#5-Intel-Mac-vs-Apple-Silicon-的路径差异" class="headerlink" title="5. Intel Mac vs Apple Silicon 的路径差异"></a>5. Intel Mac vs Apple Silicon 的路径差异</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text"># Apple Silicon (M1/M2/M3)<br>~/Library/Taps/<br><br># Intel Mac<br>/usr/local/Homebrew/Library/Taps/<br><br># Linux (Linuxbrew)<br>~/.linuxbrew/Library/Taps/<br></code></pre></td></tr></table></figure>
+
+<p>写路径相关脚本时要注意跨平台兼容性。</p>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><table>
+<thead>
+<tr>
+<th>知识点</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tap 是什么</td>
+<td>一个额外的 Git 仓库，放 formula&#x2F;cask</td>
+</tr>
+<tr>
+<td>为什么用</td>
+<td>默认仓库覆盖不了旧版本、字体、内部工具</td>
+</tr>
+<tr>
+<td>核心命令</td>
+<td><code>brew tap</code> 看、<code>brew tap user/repo</code> 加、<code>brew untap</code> 删</td>
+</tr>
+<tr>
+<td>安全</td>
+<td>Tap Trust 机制，推荐用完全限定名安装</td>
+</tr>
+<tr>
+<td>自建</td>
+<td><code>brew tap-new</code> 脚手架 + GitHub 托管</td>
+</tr>
+</tbody></table>
+<p>下一篇我们讲讲 <strong>Homebrew Bundle</strong>（用 Brewfile 一键复现整套开发环境），以及 <strong>Homebrew Services</strong>（后台服务管理），这俩和 Tap 一起组成 macOS 开发环境的三件套。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://docs.brew.sh/Taps">Homebrew 官方文档 - Taps</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.brew.sh/Tap-Trust">Homebrew 官方文档 - Tap Trust</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap">Homebrew 官方文档 - How to Create and Maintain a Tap</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.brew.sh/Manpage">Homebrew 官方文档 - Manpage</a>（<code>brew tap</code> 完整参数列表）</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/Homebrew">Homebrew 仓库列表 - GitHub</a></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Homebrew/" class="category-chain-item">Homebrew</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Homebrew/" class="print-no-link">#Homebrew</a>
+      
+        <a href="/tags/macOS/" class="print-no-link">#macOS</a>
+      
+        <a href="/tags/%E5%8C%85%E7%AE%A1%E7%90%86/" class="print-no-link">#包管理</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2022/09/15/linux_terminal_proxy/" title="Linux 终端走代理：从 export 到各工具单独配置">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">Linux 终端走代理：从 export 到各工具单独配置</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2022/09/14/git_common/" title="Git 常用命令：一份在真机上跑过的实测手册">
+                        <span class="hidden-mobile">Git 常用命令：一份在真机上跑过的实测手册</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

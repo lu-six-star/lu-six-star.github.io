@@ -16,20 +16,25 @@
   <meta name="author" content="Chris">
   <meta name="keywords" content="">
   
-    <meta property="og:type" content="article">
-<meta property="og:title" content="Git常用命令">
+    <meta name="description" content="旧版是一份纯命令清单——抄来抄去，注释里说”会怎样”，但没人验证过。这次换一种写法：本机起一个真仓库（git 2.56.1），8 组实验把清单里的命令全部跑了一遍，连最怕的 merge 冲突、reset --hard 误删都被真实触发并抢救回来。清单保留在文末速查表，正文用实测输出告诉你每条命令到底干了什么。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Git 常用命令：一份在真机上跑过的实测手册">
 <meta property="og:url" content="https://lu-six-star.github.io/2022/09/14/git_common/index.html">
 <meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="旧版是一份纯命令清单——抄来抄去，注释里说”会怎样”，但没人验证过。这次换一种写法：本机起一个真仓库（git 2.56.1），8 组实验把清单里的命令全部跑了一遍，连最怕的 merge 冲突、reset --hard 误删都被真实触发并抢救回来。清单保留在文末速查表，正文用实测输出告诉你每条命令到底干了什么。">
 <meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/git-cover.png">
 <meta property="article:published_time" content="2022-09-14T01:20:24.000Z">
-<meta property="article:modified_time" content="2026-11-02T07:01:18.044Z">
+<meta property="article:modified_time" content="2026-12-01T02:30:32.872Z">
 <meta property="article:author" content="Chris">
 <meta property="article:tag" content="Git">
+<meta property="article:tag" content="版本控制">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/git-cover.png">
   
   
   
-  <title>Git常用命令 - 星橙点点</title>
+  <title>Git 常用命令：一份在真机上跑过的实测手册 - 星橙点点</title>
 
   <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
 
@@ -177,13 +182,13 @@
   
 
 <div id="banner" class="banner" parallax=true
-     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+     style="background: url('/images/git-cover.png') no-repeat center center; background-size: cover;">
   <div class="full-bg-img">
     <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
       <div class="banner-text text-center fade-in-up">
         <div class="h2">
           
-            <span id="subtitle" data-typed-text="Git常用命令"></span>
+            <span id="subtitle" data-typed-text="Git 常用命令：一份在真机上跑过的实测手册"></span>
           
         </div>
 
@@ -206,7 +211,7 @@
       <span class="post-meta mr-2">
         <i class="iconfont icon-chart"></i>
         
-          3.7k 字
+          7.1k 字
         
       </span>
     
@@ -217,7 +222,7 @@
         
         
         
-          32 分钟
+          60 分钟
         
       </span>
     
@@ -254,39 +259,245 @@
       <div class="container nopadding-x-md" id="board-ctn">
         <div id="board">
           <article class="post-content mx-auto">
-            <h1 id="seo-header">Git常用命令</h1>
+            <h1 id="seo-header">Git 常用命令：一份在真机上跑过的实测手册</h1>
             
             
               <div class="markdown-body">
                 
-                <!-- 整理常用的 Git 命令清单 -->
-
+                <blockquote>
+<p>旧版是一份纯命令清单——抄来抄去，注释里说”会怎样”，但没人验证过。这次换一种写法：本机起一个真仓库（git 2.56.1），8 组实验把清单里的命令全部跑了一遍，连最怕的 merge 冲突、<code>reset --hard</code> 误删都被真实触发并抢救回来。清单保留在文末速查表，正文用实测输出告诉你每条命令到底干了什么。</p>
+</blockquote>
 <span id="more"></span>
 
-<p>整理常用的 Git 命令清单</p>
-<h3 id="几个专用名词"><a href="#几个专用名词" class="headerlink" title="几个专用名词"></a>几个专用名词</h3><ul>
-<li>Workspace：工作区</li>
-<li>Index &#x2F; Stage：暂存区</li>
-<li>Repository：仓库区（或本地仓库）</li>
-<li>Remote：远程仓库</li>
+<h2 id="实测环境"><a href="#实测环境" class="headerlink" title="实测环境"></a>实测环境</h2><table>
+<thead>
+<tr>
+<th>项</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Git</td>
+<td>git version 2.56.1.windows.1</td>
+</tr>
+<tr>
+<td>系统</td>
+<td>Windows 11</td>
+</tr>
+<tr>
+<td>实验方式</td>
+<td>本地裸仓库模拟远程（协议同真实 origin）</td>
+</tr>
+</tbody></table>
+<p>实验代码与 8 组日志：<code>git-lab/git_lab.py</code>、<code>git-lab/results/01~08 号日志</code>。</p>
+<h2 id="一、先建模型：三区流转"><a href="#一、先建模型：三区流转" class="headerlink" title="一、先建模型：三区流转"></a>一、先建模型：三区流转</h2><p><img src="/images/git-three-zones.png" srcset="/img/loading.gif" lazyload alt="Git 三区流转：工作区 / 暂存区 / 仓库 / 远程（实测状态标志）"></p>
+<table>
+<thead>
+<tr>
+<th>术语</th>
+<th>别称</th>
+<th>实际位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>工作区 Workspace</td>
+<td>工作目录</td>
+<td>你正在编辑的文件夹</td>
+</tr>
+<tr>
+<td>暂存区 Index &#x2F; Stage</td>
+<td>暂存区</td>
+<td><code>.git/index</code> 文件</td>
+</tr>
+<tr>
+<td>仓库 Repository</td>
+<td>本地仓库</td>
+<td><code>.git</code> 目录本体</td>
+</tr>
+<tr>
+<td>远程 Remote</td>
+<td>远程仓库</td>
+<td>origin 指向的仓库</td>
+</tr>
+</tbody></table>
+<p><code>git status --short</code> 的输出就是三区状态的直接映射（exp01 实测）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git status --short          （add 前）<br>?? readme.md                  ← ? = 未跟踪（untracked），只在工作区<br><br>$ git add readme.md<br>$ git status --short<br>A  readme.md                  ← A = 已进入暂存区（staged）<br></code></pre></td></tr></table></figure>
+
+<p>标志速记：<code>M</code> 修改、<code>D</code> 删除；<strong>左列 &#x3D; 暂存区状态，右列 &#x3D; 工作区状态</strong>。exp02 里 <code>git rm --cached b.txt</code> 后的输出最能说明两列的区别：<code>D  b.txt</code> 加 <code>?? b.txt</code>——暂存区里被删了（D），工作区里又冒出来一个未跟踪文件（??），正是”停止跟踪但保留文件”的样子。</p>
+<h2 id="二、新建与配置"><a href="#二、新建与配置" class="headerlink" title="二、新建与配置"></a>二、新建与配置</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git init                       # 当前目录建库 → Initialized empty Git repository in .../.git/<br>$ git init &lt;project-name&gt;        # 新建目录并建库<br>$ git clone &lt;url&gt;                # 克隆远程仓库完整历史<br></code></pre></td></tr></table></figure>
+
+<p><code>git config</code> 三个层级：<code>--system</code>（全机）→ <code>--global</code>（当前用户）→ 无参数（当前仓库，优先级最高）。仓库级实测：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git config --list --local<br>core.repositoryformatversion=0<br>core.filemode=false<br>core.bare=false<br>core.ignorecase=true          ← Windows 特有：文件名大小写不敏感<br>user.name=chris               ← 仓库级覆盖了 global 的值<br>user.email=chris@lab.local<br></code></pre></td></tr></table></figure>
+
+<p>提交身份只在<strong>仓库级</strong>设置，也能被 <code>commit</code> 正常使用——多人共机或给项目单独配身份时用这个。</p>
+<h2 id="三、提交与改写历史"><a href="#三、提交与改写历史" class="headerlink" title="三、提交与改写历史"></a>三、提交与改写历史</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git add a.txt<br>$ git commit -m &quot;feat: add a&quot;<br>[main (root-commit) 9c22288] feat: add a        ← 分支 + 真实哈希 + 说明<br> 1 file changed, 1 insertion(+)<br> create mode 100644 a.txt<br></code></pre></td></tr></table></figure>
+
+<p><code>git commit -a</code> 自动暂存所有<strong>已跟踪</strong>文件再提交（省一次 add，但不覆盖新文件）。<code>git commit -v</code> 把 diff 附在编辑器里供你对照，提交前先看一眼是好习惯。</p>
+<h3 id="–amend：改写上一次提交"><a href="#–amend：改写上一次提交" class="headerlink" title="–amend：改写上一次提交"></a>–amend：改写上一次提交</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git add b.txt<br>$ git commit --amend -m &quot;feat: add b and fix message&quot;<br>[main e8ec335] feat: add b and fix message<br> 2 files changed, 2 insertions(+)<br>[amend 前 HEAD] 9c222884...<br>[amend 后 HEAD] e8ec335a...   ← 哈希变了：不是打补丁，是生成新提交替换旧的<br></code></pre></td></tr></table></figure>
+
+<p>注意：<strong>amend 会产生全新的哈希</strong>。只适合改还没推送的提交；已推送到公共分支的提交被 amend 后再推会冲突。</p>
+<h3 id="删与改名"><a href="#删与改名" class="headerlink" title="删与改名"></a>删与改名</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git rm &lt;file&gt;            # 删除工作区文件并放入暂存区<br>$ git rm --cached &lt;file&gt;   # 只停止跟踪，文件保留（如误提交的本地配置）<br>$ git mv a.txt b.txt       # git mv = mv + add，实测输出 rename b.txt =&gt; c.txt (100%)<br></code></pre></td></tr></table></figure>
+
+<h2 id="四、分支与合并：冲突真实发生一次"><a href="#四、分支与合并：冲突真实发生一次" class="headerlink" title="四、分支与合并：冲突真实发生一次"></a>四、分支与合并：冲突真实发生一次</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git branch                    # 列分支，* = 当前<br>$ git checkout -b feature       # 新建并切换 → Switched to a new branch &#x27;feature&#x27;<br>$ git checkout -                # 切回上一个分支<br></code></pre></td></tr></table></figure>
+
+<h3 id="fast-forward-合并"><a href="#fast-forward-合并" class="headerlink" title="fast-forward 合并"></a>fast-forward 合并</h3><p>main 没有新提交时，合并只是把指针前移：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git merge feature<br>Updating f4e4faf..69242c1<br>Fast-forward<br> feat.txt | 1 +<br> 1 file changed, 1 insertion(+)<br> create mode 100644 feat.txt<br></code></pre></td></tr></table></figure>
+
+<h3 id="冲突：两边改了同一行（实测全文）"><a href="#冲突：两边改了同一行（实测全文）" class="headerlink" title="冲突：两边改了同一行（实测全文）"></a>冲突：两边改了同一行（实测全文）</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git merge feat-x<br>Auto-merging shared.txt<br>CONFLICT (content): Merge conflict in shared.txt<br>Automatic merge failed; fix conflicts and then commit the result.<br><br>$ git status<br>Unmerged paths:<br>    (use &quot;git add &lt;file&gt;...&quot; to mark resolution)<br>    both modified:   shared.txt        ← 状态叫 both modified<br></code></pre></td></tr></table></figure>
+
+<p>冲突文件里真实长这样：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD<br>from main<br>=======<br>from feat-x<br>&gt;&gt;&gt;&gt;&gt;&gt;&gt; feat-x<br></code></pre></td></tr></table></figure>
+
+<p>解决三步：手工编辑保留正确内容 → <code>git add shared.txt</code> 标记已解决 → <code>git commit</code> 收尾。完成后 <code>git log --oneline --graph</code> 出现教科书级的分叉合并图：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">*   e3cd474 merge: resolve conflict<br>|\<br>| * 448c05f x<br>* | 98ee166 m<br>|/<br></code></pre></td></tr></table></figure>
+
+<p>打不动就跑 <code>git merge --abort</code>，回到合并前。</p>
+<h3 id="cherry-pick"><a href="#cherry-pick" class="headerlink" title="cherry-pick"></a>cherry-pick</h3><p><code>git cherry-pick &lt;commit&gt;</code> 把指定的一个提交”复制”到当前分支顶上，适合把某个 bugfix 摘到别的分支。</p>
+<h2 id="五、远程同步"><a href="#五、远程同步" class="headerlink" title="五、远程同步"></a>五、远程同步</h2><p>实验用本地裸仓库（<code>git init --bare</code>）模拟 origin——协议和命令与真实远程完全一致：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git remote add origin &lt;path&gt;<br>$ git remote -v<br>origin  ...remote.git (fetch)<br>origin  ...remote.git (push)<br><br>$ git push -u origin main          # 首次推送，-u 建立追踪<br>branch &#x27;main&#x27; set up to track &#x27;origin/main&#x27;.<br><br>$ git push origin main<br>To ...remote.git<br>     6855b47..9e5cb3d  main -&gt; main     ← 老哈希..新哈希<br><br>$ git fetch origin                 # 只取回，不合并（想先看看再动）<br>$ git pull origin main             # fetch + merge 一步到位<br>Already up to date.<br><br>$ git push origin --delete tmp     # 删除远程分支<br>To ...remote.git<br> - [deleted]         tmp<br></code></pre></td></tr></table></figure>
+
+<p><strong>fetch 与 pull 的区别</strong>：fetch 只更新 <code>origin/main</code> 不动工作区，pull 直接合并到你的分支。想”先看看远程有什么再决定”，用 fetch。</p>
+<p><code>git push --force</code> 会直接覆盖远程历史——除非你 100% 确定没人基于它工作，否则用 <code>--force-with-lease</code>（远程被别人更新过时会拒绝）。</p>
+<h2 id="六、标签"><a href="#六、标签" class="headerlink" title="六、标签"></a>六、标签</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git tag v1.0                      # 轻量标签：只是指向 commit 的引用<br>$ git tag -a v2.0 -m &quot;release v2&quot;   # 附注标签：独立对象，含作者/日期/说明<br>$ git tag                           # 列出：v1.0 / v2.0<br>$ git show v2.0                     # 附注标签展示标签信息 + commit + diff<br>tag v2.0<br>Tagger: chris &lt;chris@lab.local&gt;<br>Date:   ...<br><br>release v2<br><br>commit e558fc4fc7d35d6aef88758b9700a56520d1f31f<br>...<br></code></pre></td></tr></table></figure>
+
+<p>实测踩到一个小坑：<code>git tag -a v1.0 &lt;hash&gt;</code> <strong>不带 <code>-m</code> 会打开编辑器</strong>，脚本&#x2F;CI 这类无终端环境直接报错 <code>Terminal is dumb, but EDITOR unset</code>——附注标签永远带上 <code>-m</code>。给指定 commit 补标签用 <code>git tag -a v1.0 -m &quot;...&quot; &lt;hash&gt;</code>；删标签 <code>git tag -d</code>（实测输出 <code>Deleted tag &#39;v1.0&#39; (was a8732db)</code>）；推标签 <code>git push origin v1.0</code> 或 <code>--tags</code>。</p>
+<h2 id="七、查看信息：log-blame-diff"><a href="#七、查看信息：log-blame-diff" class="headerlink" title="七、查看信息：log &#x2F; blame &#x2F; diff"></a>七、查看信息：log &#x2F; blame &#x2F; diff</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git log --oneline                 # 精简历史（旧笔记写法 -5 --pretty --oneline）<br>aef47bd docs<br>90eb5b5 v2 add log<br>71c9e53 v1<br><br>$ git log --stat -2                 # 每个提交改了哪些文件、几行<br>$ git log -S &quot;v2&quot; --oneline         # pickaxe：哪次提交引入/删除了这个关键词<br>90eb5b5 v2 add log<br>$ git log -p &lt;file&gt;                 # 每次提交的具体 diff<br>$ git blame app.py                  # 每行是谁、哪个提交写的<br>^71c9e53 (chris 2026-12-01 1) print(&#x27;v1&#x27;)<br>90eb5b5e (chris 2026-12-01 2) print(&#x27;v2&#x27;)<br>$ git shortlog -sn                  # 按提交次数排名的用户列表<br>$ git show &lt;commit&gt;[:&lt;file&gt;]        # 某次提交的详情 / 当时某文件的内容<br></code></pre></td></tr></table></figure>
+
+<h3 id="diff-四兄弟（最易混，实测对比）"><a href="#diff-四兄弟（最易混，实测对比）" class="headerlink" title="diff 四兄弟（最易混，实测对比）"></a>diff 四兄弟（最易混，实测对比）</h3><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>对比对象</th>
+<th>实测表现</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>git diff</code></td>
+<td>工作区 vs 暂存区</td>
+<td>add 前能看到 <code>+print(&#39;v3 uncommitted&#39;)</code></td>
+</tr>
+<tr>
+<td><code>git diff --cached</code></td>
+<td>暂存区 vs 最新 commit</td>
+<td>add 前为空；add 后出现差异</td>
+</tr>
+<tr>
+<td><code>git diff HEAD</code></td>
+<td>工作区+暂存区 vs 最新 commit</td>
+<td>始终显示全部未提交内容</td>
+</tr>
+<tr>
+<td><code>git diff &lt;A&gt;...&lt;B&gt;</code></td>
+<td>两个提交之间</td>
+<td>分支对比用</td>
+</tr>
+</tbody></table>
+<p><code>git diff --shortstat &quot;@&#123;0 day ago&quot;&#125;</code> 能统计”今天写了多少行”，妙但少用。</p>
+<h2 id="八、撤销：从丢弃到误删抢救"><a href="#八、撤销：从丢弃到误删抢救" class="headerlink" title="八、撤销：从丢弃到误删抢救"></a>八、撤销：从丢弃到误删抢救</h2><p><img src="/images/git-reset-modes.png" srcset="/img/loading.gif" lazyload alt="reset --soft / --mixed / --hard：三档力度对比（exp07 实测）"></p>
+<h3 id="三个日常操作（实测）"><a href="#三个日常操作（实测）" class="headerlink" title="三个日常操作（实测）"></a>三个日常操作（实测）</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git checkout -- f.txt     # 丢弃工作区未暂存改动（新写法：git restore f.txt）<br>$ git reset f.txt           # 撤销暂存，工作区保留（新写法：git restore --staged f.txt）<br>Unstaged changes after reset:<br>M       f.txt               ← 文件还在工作区，只是退出了暂存区<br></code></pre></td></tr></table></figure>
+
+<h3 id="reset-三档"><a href="#reset-三档" class="headerlink" title="reset 三档"></a>reset 三档</h3><p><code>git reset &lt;commit&gt;</code> 默认 <code>--mixed</code>。三档区别只在”动不动暂存区&#x2F;工作区”：</p>
+<ul>
+<li><code>--soft</code>：只退指针，暂存区工作区全保留 → 回退后直接重新 commit</li>
+<li><code>--mixed</code>：退指针 + 清暂存区，工作区保留 → 最常用</li>
+<li><code>--hard</code>：全抹 → <strong>未推送的改动彻底消失</strong></li>
 </ul>
-<h3 id="新建代码库"><a href="#新建代码库" class="headerlink" title="新建代码库"></a>新建代码库</h3><figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">在当前目录新建一个Git代码库</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git init</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">新建一个目录，将其初始化为Git代码库</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git init [project-name]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">下载一个项目和它的整个代码历史</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git <span class="hljs-built_in">clone</span> [url]</span><br></code></pre></td></tr></table></figure>
+<h3 id="★reset-–hard-误删-reflog-抢救（exp07-全程实测）"><a href="#★reset-–hard-误删-reflog-抢救（exp07-全程实测）" class="headerlink" title="★reset –hard 误删 + reflog 抢救（exp07 全程实测）"></a>★reset –hard 误删 + reflog 抢救（exp07 全程实测）</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git reset --hard HEAD~1<br>HEAD is now at 7691b8e c1            ← c2 &quot;消失&quot;了<br><br>$ git reflog                         ← HEAD 的移动史还在！<br>7691b8e HEAD@&#123;0&#125;: reset: moving to HEAD~1<br>b26d8d8 HEAD@&#123;1&#125;: commit: c2         ← 被删的 c2 还能找到<br>$ git reset --hard HEAD@&#123;1&#125;<br>HEAD is now at b26d8d8 c2            ← c2 找回<br></code></pre></td></tr></table></figure>
 
-<h3 id="配置"><a href="#配置" class="headerlink" title="配置"></a>配置</h3><figure class="highlight dsconfig"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs dsconfig"><span class="hljs-comment"># 显示当前的Git配置</span><br>$ <span class="hljs-string">git</span> <span class="hljs-string">config</span> <span class="hljs-built_in">--list</span><br><br><span class="hljs-comment"># 编辑Git配置文件</span><br>$ <span class="hljs-string">git</span> <span class="hljs-string">config</span> -<span class="hljs-string">e</span> [<span class="hljs-built_in">--global]</span><br><br><span class="hljs-comment"># 设置提交代码时的用户信息</span><br>$ <span class="hljs-string">git</span> <span class="hljs-string">config</span> [<span class="hljs-built_in">--global]</span> <span class="hljs-string">user</span>.<span class="hljs-string">name</span> <span class="hljs-string">&quot;[name]&quot;</span><br>$ <span class="hljs-string">git</span> <span class="hljs-string">config</span> [<span class="hljs-built_in">--global]</span> <span class="hljs-string">user</span>.<span class="hljs-string">email</span> <span class="hljs-string">&quot;[email address]&quot;</span><br></code></pre></td></tr></table></figure>
+<p><strong>只要提交过，reflog 里就有它</strong>（默认保留 90 天）。这就是 <code>--hard</code> 的后悔药。</p>
+<h3 id="revert：公共分支的安全撤销"><a href="#revert：公共分支的安全撤销" class="headerlink" title="revert：公共分支的安全撤销"></a>revert：公共分支的安全撤销</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git revert --no-edit HEAD<br>[main 03a7e3c] Revert &quot;c2&quot;<br> 1 file changed, 1 insertion(+), 1 deletion(-)<br></code></pre></td></tr></table></figure>
 
-<h3 id="增加-删除文件"><a href="#增加-删除文件" class="headerlink" title="增加&#x2F;删除文件"></a>增加&#x2F;删除文件</h3><figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">添加指定文件到暂存区</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git add [file1] [file2] ...</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">添加指定目录到暂存区，包括子目录</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git add [<span class="hljs-built_in">dir</span>]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">添加当前目录的所有文件到暂存区</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git add .</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">添加每个变化前，都会要求确认</span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">对于同一个文件的多处变化，可以实现分次提交</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git add -p</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">删除工作区文件，并且将这次删除放入暂存区</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git <span class="hljs-built_in">rm</span> [file1] [file2] ...</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">停止追踪指定文件，但该文件会保留在工作区</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git <span class="hljs-built_in">rm</span> --cached [file]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">改名文件，并且将这个改名放入暂存区</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git <span class="hljs-built_in">mv</span> [file-original] [file-renamed]</span><br></code></pre></td></tr></table></figure>
+<p>revert 新建一个反向提交抵消目标提交，历史完整、不改写任何已有提交——<strong>已推送的公共分支用它，别用 reset</strong>。</p>
+<h3 id="stash：临时抽屉"><a href="#stash：临时抽屉" class="headerlink" title="stash：临时抽屉"></a>stash：临时抽屉</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">$ git stash                          # 把未提交改动收起来（只收已跟踪文件，加 -u 连新文件一起收）<br>Saved working directory and index state WIP on main: 26577b1 Revert &quot;c2&quot;<br>$ git stash list<br>stash@&#123;0&#125;: WIP on main: 26577b1 Revert &quot;c2&quot;<br>$ git stash pop                      # 取回并出栈<br>Dropped refs/stash@&#123;0&#125; (89fc3972...)<br></code></pre></td></tr></table></figure>
 
-<h3 id="代码提交"><a href="#代码提交" class="headerlink" title="代码提交"></a>代码提交</h3><figure class="highlight crystal"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs crystal"><span class="hljs-comment"># 提交暂存区到仓库区</span><br><span class="hljs-variable">$ </span>git commit -m [message]<br><br><span class="hljs-comment"># 提交暂存区的指定文件到仓库区</span><br><span class="hljs-variable">$ </span>git commit [file1] [file2] ... -m [message]<br><br><span class="hljs-comment"># 提交工作区自上次commit之后的变化，直接到仓库区</span><br><span class="hljs-variable">$ </span>git commit -a<br><br><span class="hljs-comment"># 提交时显示所有diff信息</span><br><span class="hljs-variable">$ </span>git commit -v<br><br><span class="hljs-comment"># 使用一次新的commit，替代上一次提交</span><br><span class="hljs-comment"># 如果代码没有任何新变化，则用来改写上一次commit的提交信息</span><br><span class="hljs-variable">$ </span>git commit --amend -m [message]<br><br><span class="hljs-comment"># 重做上一次commit，并包括指定文件的新变化</span><br><span class="hljs-variable">$ </span>git commit --amend [file1] [file2] ...<br></code></pre></td></tr></table></figure>
+<h2 id="九、踩坑现场（exp08-真实触发）"><a href="#九、踩坑现场（exp08-真实触发）" class="headerlink" title="九、踩坑现场（exp08 真实触发）"></a>九、踩坑现场（exp08 真实触发）</h2><ol>
+<li><strong><code>fatal: not a git repository (or any of the parent directories): .git</code></strong> —— 在没有 <code>.git</code> 的目录里跑了 git 命令；要么 cd 进仓库，要么 init&#x2F;clone</li>
+<li><strong>CRLF 警告</strong>：Windows 上 <code>core.autocrlf=true</code> 时提交 LF 行尾文件：<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">warning: in the working copy of &#x27;dos.txt&#x27;, LF will be replaced by CRLF the next time Git touches it<br></code></pre></td></tr></table></figure>
+这是正常提醒不是报错；团队统一 <code>.gitattributes</code> 或 autocrlf 配置可根治</li>
+<li><strong>detached HEAD</strong>：<code>git checkout &lt;commit&gt;</code> 后进入”游离头指针”状态，git 会贴心打一大段说明。此时提交的东西不属于任何分支，切回分支就丢——想留着就 <code>git switch -c new-branch</code>，否则 <code>git checkout main</code> 离开</li>
+</ol>
+<h2 id="十、命令速查总表"><a href="#十、命令速查总表" class="headerlink" title="十、命令速查总表"></a>十、命令速查总表</h2><table>
+<thead>
+<tr>
+<th>分类</th>
+<th>命令</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>新建</td>
+<td><code>git init</code> &#x2F; <code>git clone &lt;url&gt;</code></td>
+<td>建库 &#x2F; 克隆</td>
+</tr>
+<tr>
+<td>配置</td>
+<td><code>git config --global user.name &quot;x&quot;</code></td>
+<td>三级：system→global→repo</td>
+</tr>
+<tr>
+<td>暂存</td>
+<td><code>git add .</code> &#x2F; <code>git add -p</code></td>
+<td>全部 &#x2F; 逐块确认</td>
+</tr>
+<tr>
+<td>提交</td>
+<td><code>git commit -m</code> &#x2F; <code>--amend</code> &#x2F; <code>-a</code></td>
+<td>提交 &#x2F; 改写上次 &#x2F; 自动暂存</td>
+</tr>
+<tr>
+<td>分支</td>
+<td><code>checkout -b</code> &#x2F; <code>checkout -</code> &#x2F; <code>branch -d</code></td>
+<td>建切 &#x2F; 回上个 &#x2F; 删除</td>
+</tr>
+<tr>
+<td>合并</td>
+<td><code>merge</code> &#x2F; <code>cherry-pick</code></td>
+<td>合并 &#x2F; 摘一个提交</td>
+</tr>
+<tr>
+<td>标签</td>
+<td><code>tag -a -m</code> &#x2F; <code>tag -d</code> &#x2F; <code>push origin --tags</code></td>
+<td>附注 &#x2F; 删 &#x2F; 推送</td>
+</tr>
+<tr>
+<td>查看</td>
+<td><code>log --stat</code> &#x2F; <code>log -S</code> &#x2F; <code>blame</code> &#x2F; <code>show</code></td>
+<td>统计 &#x2F; 关键词 &#x2F; 追行 &#x2F; 详情</td>
+</tr>
+<tr>
+<td>diff</td>
+<td><code>diff</code> &#x2F; <code>--cached</code> &#x2F; <code>HEAD</code></td>
+<td>工作区暂存区 &#x2F; 暂存区仓库 &#x2F; 全部</td>
+</tr>
+<tr>
+<td>远程</td>
+<td><code>fetch</code> &#x2F; <code>pull</code> &#x2F; <code>push -u</code> &#x2F; <code>push --delete</code></td>
+<td>取回 &#x2F; 拉并合 &#x2F; 推+追踪 &#x2F; 删远程分支</td>
+</tr>
+<tr>
+<td>撤销</td>
+<td><code>restore</code> &#x2F; <code>restore --staged</code> &#x2F; <code>revert</code> &#x2F; <code>stash pop</code></td>
+<td>丢弃 &#x2F; 取消暂存 &#x2F; 反向提交 &#x2F; 抽屉</td>
+</tr>
+<tr>
+<td>指针</td>
+<td><code>reset --soft/--mixed/--hard</code></td>
+<td>三档力度，hard 前想 reflog</td>
+</tr>
+</tbody></table>
+<h2 id="十一、小结"><a href="#十一、小结" class="headerlink" title="十一、小结"></a>十一、小结</h2><ul>
+<li>三区模型（工作区→暂存区→仓库→远程）是所有命令的心智底座，<code>status --short</code> 的两列标志就是三区的仪表盘</li>
+<li><code>--amend</code> 和 <code>reset</code> 都会<strong>改写历史产生新哈希</strong>——私有分支随意，公共分支交给 <code>revert</code></li>
+<li>冲突不可怕：<code>both modified</code> → 改文件 → <code>add</code> → <code>commit</code>，打不过 <code>merge --abort</code></li>
+<li><code>reflog</code> 是 Git 的黑匣子，<code>--hard</code> 误删 90 天内都能找回来</li>
+<li>Windows 上注意 autocrlf 行尾转换；脚本环境里附注标签必须带 <code>-m</code></li>
+</ul>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://git-scm.com/book/zh-cn">Pro Git（官方免费书，中文版齐全）</a></li>
+<li><a target="_blank" rel="noopener" href="https://git-scm.com/docs">Git 官方文档</a></li>
+<li>本文实验脚本与 8 组日志：<code>git-lab/git_lab.py</code>、<code>git-lab/results/</code></li>
+</ul>
 
-<h3 id="分支"><a href="#分支" class="headerlink" title="分支"></a>分支</h3><figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">列出所有本地分支</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git branch</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">列出所有远程分支</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git branch -r</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">列出所有本地分支和远程分支</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git branch -a</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">新建一个分支，但依然停留在当前分支</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git branch [branch-name]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">新建一个分支，并切换到该分支</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git checkout -b [branch]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">新建一个分支，指向指定commit</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git branch [branch] [commit]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">新建一个分支，与指定的远程分支建立追踪关系</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git branch --track [branch] [remote-branch]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">切换到指定分支，并更新工作区</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git checkout [branch-name]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">切换到上一个分支</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git checkout -</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">建立追踪关系，在现有分支与指定的远程分支之间</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git branch --set-upstream [branch] [remote-branch]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">合并指定分支到当前分支</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git merge [branch]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">选择一个commit，合并进当前分支</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git cherry-pick [commit]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">删除分支</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git branch -d [branch-name]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">删除远程分支</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git push origin --delete [branch-name]</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git branch -dr [remote/branch]</span><br></code></pre></td></tr></table></figure>
-
-<h3 id="标签"><a href="#标签" class="headerlink" title="标签"></a>标签</h3><figure class="highlight crmsh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><code class="hljs crmsh"><span class="hljs-comment"># 列出所有tag</span><br>$ git <span class="hljs-keyword">tag</span><br><br><span class="hljs-title"># 新建一个tag</span>在当前commit<br>$ git <span class="hljs-keyword">tag</span> <span class="hljs-title">[tag</span>]<br><br><span class="hljs-comment"># 新建一个tag在指定commit</span><br>$ git <span class="hljs-keyword">tag</span> <span class="hljs-title">[tag</span>] [commit]<br><br><span class="hljs-comment"># 删除本地tag</span><br>$ git <span class="hljs-keyword">tag</span> <span class="hljs-title">-d</span> [<span class="hljs-keyword">tag</span>]<br><br><span class="hljs-comment"># 删除远程tag</span><br>$ git push origin :refs/tags/[tagName]<br><br><span class="hljs-comment"># 查看tag信息</span><br>$ git show [<span class="hljs-keyword">tag</span>]<br><br><span class="hljs-comment"># 提交指定tag</span><br>$ git push [remote] [<span class="hljs-keyword">tag</span>]<br><br><span class="hljs-comment"># 提交所有tag</span><br>$ git push [remote] --tags<br><br><span class="hljs-comment"># 新建一个分支，指向某个tag</span><br>$ git checkout -b [branch] [<span class="hljs-keyword">tag</span>]<br></code></pre></td></tr></table></figure>
-
-<h3 id="查看信息"><a href="#查看信息" class="headerlink" title="查看信息"></a>查看信息</h3><figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">显示有变更的文件</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git status</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示当前分支的版本历史</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git <span class="hljs-built_in">log</span></span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示commit历史，以及每次commit发生变更的文件</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git <span class="hljs-built_in">log</span> --<span class="hljs-built_in">stat</span></span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">搜索提交历史，根据关键词</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git <span class="hljs-built_in">log</span> -S [keyword]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示某个commit之后的所有变动，每个commit占据一行</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git <span class="hljs-built_in">log</span> [tag] HEAD --pretty=format:%s</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示某个commit之后的所有变动，其<span class="hljs-string">&quot;提交说明&quot;</span>必须符合搜索条件</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git <span class="hljs-built_in">log</span> [tag] HEAD --grep feature</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示某个文件的版本历史，包括文件改名</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git <span class="hljs-built_in">log</span> --follow [file]</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git whatchanged [file]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示指定文件相关的每一次diff</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git <span class="hljs-built_in">log</span> -p [file]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示过去5次提交</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git <span class="hljs-built_in">log</span> -5 --pretty --oneline</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示所有提交过的用户，按提交次数排序</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git shortlog -sn</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示指定文件是什么人在什么时间修改过</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git blame [file]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示暂存区和工作区的差异</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git diff</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示暂存区和上一个commit的差异</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git diff --cached [file]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示工作区与当前分支最新commit之间的差异</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git diff HEAD</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示两次提交之间的差异</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git diff [first-branch]...[second-branch]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示今天你写了多少行代码</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git diff --shortstat <span class="hljs-string">&quot;@&#123;0 day ago&#125;&quot;</span></span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示某次提交的元数据和内容变化</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git show [commit]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示某次提交发生变化的文件</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git show --name-only [commit]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示某次提交时，某个文件的内容</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git show [commit]:[filename]</span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">显示当前分支的最近几次提交</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">git reflog</span><br></code></pre></td></tr></table></figure>
-
-<h3 id="远程同步"><a href="#远程同步" class="headerlink" title="远程同步"></a>远程同步</h3><figure class="highlight crystal"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><code class="hljs crystal"><span class="hljs-comment"># 下载远程仓库的所有变动</span><br><span class="hljs-variable">$ </span>git fetch [remote]<br><br><span class="hljs-comment"># 显示所有远程仓库</span><br><span class="hljs-variable">$ </span>git remote -v<br><br><span class="hljs-comment"># 显示某个远程仓库的信息</span><br><span class="hljs-variable">$ </span>git remote show [remote]<br><br><span class="hljs-comment"># 增加一个新的远程仓库，并命名</span><br><span class="hljs-variable">$ </span>git remote add [shortname] [url]<br><br><span class="hljs-comment"># 取回远程仓库的变化，并与本地分支合并</span><br><span class="hljs-variable">$ </span>git pull [remote] [branch]<br><br><span class="hljs-comment"># 上传本地指定分支到远程仓库</span><br><span class="hljs-variable">$ </span>git push [remote] [branch]<br><br><span class="hljs-comment"># 强行推送当前分支到远程仓库，即使有冲突</span><br><span class="hljs-variable">$ </span>git push [remote] --force<br><br><span class="hljs-comment"># 推送所有分支到远程仓库</span><br><span class="hljs-variable">$ </span>git push [remote] --all<br></code></pre></td></tr></table></figure>
-
-<h3 id="撤销"><a href="#撤销" class="headerlink" title="撤销"></a>撤销</h3><figure class="highlight crystal"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><code class="hljs crystal"><span class="hljs-comment"># 恢复暂存区的指定文件到工作区</span><br><span class="hljs-variable">$ </span>git checkout [file]<br><br><span class="hljs-comment"># 恢复某个commit的指定文件到暂存区和工作区</span><br><span class="hljs-variable">$ </span>git checkout [commit] [file]<br><br><span class="hljs-comment"># 恢复暂存区的所有文件到工作区</span><br><span class="hljs-variable">$ </span>git checkout .<br><br><span class="hljs-comment"># 重置暂存区的指定文件，与上一次commit保持一致，但工作区不变</span><br><span class="hljs-variable">$ </span>git reset [file]<br><br><span class="hljs-comment"># 重置暂存区与工作区，与上一次commit保持一致</span><br><span class="hljs-variable">$ </span>git reset --hard<br><br><span class="hljs-comment"># 重置当前分支的指针为指定commit，同时重置暂存区，但工作区不变</span><br><span class="hljs-variable">$ </span>git reset [commit]<br><br><span class="hljs-comment"># 重置当前分支的HEAD为指定commit，同时重置暂存区和工作区，与指定commit一致</span><br><span class="hljs-variable">$ </span>git reset --hard [commit]<br><br><span class="hljs-comment"># 重置当前HEAD为指定commit，但保持暂存区和工作区不变</span><br><span class="hljs-variable">$ </span>git reset --keep [commit]<br><br><span class="hljs-comment"># 新建一个commit，用来撤销指定commit</span><br><span class="hljs-comment"># 后者的所有变化都将被前者抵消，并且应用到当前分支</span><br><span class="hljs-variable">$ </span>git revert [commit]<br><br><span class="hljs-comment"># 暂时将未提交的变化移除，稍后再移入</span><br><span class="hljs-variable">$ </span>git stash<br><span class="hljs-variable">$ </span>git stash pop<br></code></pre></td></tr></table></figure>
                 
               </div>
             
@@ -321,6 +532,8 @@
       
         <a href="/tags/Git/" class="print-no-link">#Git</a>
       
+        <a href="/tags/%E7%89%88%E6%9C%AC%E6%8E%A7%E5%88%B6/" class="print-no-link">#版本控制</a>
+      
     </div>
   
 </div>
@@ -333,21 +546,15 @@
                   <article class="post-prev col-6">
                     
                     
-                      <a href="/2022/09/14/docker_install_gitlab/" title="Docker安装GitLab">
+                      <a href="/2022/09/15/homebrew_tap_details/" title="Homebrew Tap 详解：从扩容仓库到自建分发">
                         <i class="iconfont icon-arrowleft"></i>
-                        <span class="hidden-mobile">Docker安装GitLab</span>
+                        <span class="hidden-mobile">Homebrew Tap 详解：从扩容仓库到自建分发</span>
                         <span class="visible-mobile">上一篇</span>
                       </a>
                     
                   </article>
                   <article class="post-next col-6">
                     
-                    
-                      <a href="/2022/09/13/lesson_markdown/" title="MarkDown常用语法">
-                        <span class="hidden-mobile">MarkDown常用语法</span>
-                        <span class="visible-mobile">下一篇</span>
-                        <i class="iconfont icon-arrowright"></i>
-                      </a>
                     
                   </article>
                 </div>

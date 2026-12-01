@@ -1,0 +1,705 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="旧版只列了几行命令（从 &#x2F;etc&#x2F;resolv.conf 取 IP + export 变量），但没讲清楚 WSL2 和 Windows 是两个独立网络栈、为什么不能直接用 127.0.0.1、以及当前 Clash Verge 实测的 allow-lan: true 配置对 WSL 场景的影响。这次用 Windows 端真机 Clash Verge config.yaml（mixed-port:7">
+<meta property="og:type" content="article">
+<meta property="og:title" content="WSL2 代理配置：桥接 Windows Clash 到 WSL">
+<meta property="og:url" content="https://lu-six-star.github.io/2022/09/23/wsl_proxy_setup/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="旧版只列了几行命令（从 &#x2F;etc&#x2F;resolv.conf 取 IP + export 变量），但没讲清楚 WSL2 和 Windows 是两个独立网络栈、为什么不能直接用 127.0.0.1、以及当前 Clash Verge 实测的 allow-lan: true 配置对 WSL 场景的影响。这次用 Windows 端真机 Clash Verge config.yaml（mixed-port:7">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/proxy-cover.png">
+<meta property="article:published_time" content="2022-09-23T02:55:02.000Z">
+<meta property="article:modified_time" content="2026-12-01T03:17:58.368Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="Linux">
+<meta property="article:tag" content="代理">
+<meta property="article:tag" content="Clash">
+<meta property="article:tag" content="WSL">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/proxy-cover.png">
+  
+  
+  
+  <title>WSL2 代理配置：桥接 Windows Clash 到 WSL - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/proxy-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="WSL2 代理配置：桥接 Windows Clash 到 WSL"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2022-09-23 10:55" pubdate>
+          2022年9月23日 上午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          4.2k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          36 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">WSL2 代理配置：桥接 Windows Clash 到 WSL</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>旧版只列了几行命令（从 <code>/etc/resolv.conf</code> 取 IP + export 变量），但没讲清楚 <strong>WSL2 和 Windows 是两个独立网络栈</strong>、为什么不能直接用 <code>127.0.0.1</code>、以及当前 Clash Verge 实测的 <code>allow-lan: true</code> 配置对 WSL 场景的影响。这次用 Windows 端真机 Clash Verge config.yaml（mixed-port:7897、allow-lan:true）作为真实依据，重写 WSL 侧配置。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="前提条件（Windows-端必须满足）"><a href="#前提条件（Windows-端必须满足）" class="headerlink" title="前提条件（Windows 端必须满足）"></a>前提条件（Windows 端必须满足）</h2><p>WSL2 代理的本质是<strong>WSL 里跑的进程，要访问 Windows 上跑的代理端口</strong>。所以 Windows 端必须满足两个条件：</p>
+<table>
+<thead>
+<tr>
+<th>条件</th>
+<th>实测值（Clash Verge config.yaml）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>allow-lan: true</code></td>
+<td>✅ 已开启</td>
+</tr>
+<tr>
+<td>Windows 防火墙放行 WSL 网段 → 代理端口</td>
+<td>需手动确认</td>
+</tr>
+<tr>
+<td>代理端口</td>
+<td>mixed-port: <strong>7897</strong></td>
+</tr>
+</tbody></table>
+<p>读了本机 config.yaml：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs yaml"><span class="hljs-attr">allow-lan:</span> <span class="hljs-literal">true</span><br><span class="hljs-attr">mixed-port:</span> <span class="hljs-number">7897</span><br><span class="hljs-attr">socks-port:</span> <span class="hljs-number">7898</span><br><span class="hljs-attr">port:</span> <span class="hljs-number">7899</span><br></code></pre></td></tr></table></figure>
+
+<p><code>allow-lan: true</code> 是关键——默认 <code>false</code> 时，只有 Windows 本机的 <code>127.0.0.1:7897</code> 能访问，WSL 里的进程连不上。</p>
+<h2 id="原理架构"><a href="#原理架构" class="headerlink" title="原理架构"></a>原理架构</h2><p><img src="/images/wsl-proxy-setup.png" srcset="/img/loading.gif" lazyload alt="WSL2 代理配置原理"></p>
+<p>WSL2 通过虚拟网卡（通常是 <code>172.x.x.x</code> 网段）和 Windows 通信。Windows 的 Clash 监听在 <code>0.0.0.0:7897</code>（因为 <code>allow-lan: true</code>），WSL 进程就能通过<strong>宿主机 IP</strong> 访问这个端口。</p>
+<h2 id="三种配置方法"><a href="#三种配置方法" class="headerlink" title="三种配置方法"></a>三种配置方法</h2><h3 id="方法-1：ip-route-取宿主机-IP（推荐）"><a href="#方法-1：ip-route-取宿主机-IP（推荐）" class="headerlink" title="方法 1：ip route 取宿主机 IP（推荐）"></a>方法 1：<code>ip route</code> 取宿主机 IP（推荐）</h3><p>这是目前最通用的方法，不依赖 systemd-resolved：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 1. 获取宿主机 IP（默认网关 = Windows 主机 IP）</span><br><span class="hljs-built_in">export</span> hostip=$(ip route | grep default | awk <span class="hljs-string">&#x27;&#123;print $3&#125;&#x27;</span>)<br><br><span class="hljs-comment"># 2. 设置代理</span><br><span class="hljs-built_in">export</span> HTTP_PROXY=<span class="hljs-string">&quot;http://<span class="hljs-variable">$&#123;hostip&#125;</span>:7897&quot;</span><br><span class="hljs-built_in">export</span> HTTPS_PROXY=<span class="hljs-string">&quot;http://<span class="hljs-variable">$&#123;hostip&#125;</span>:7897&quot;</span><br><span class="hljs-built_in">export</span> ALL_PROXY=<span class="hljs-string">&quot;http://<span class="hljs-variable">$&#123;hostip&#125;</span>:7897&quot;</span><br><span class="hljs-built_in">export</span> NO_PROXY=<span class="hljs-string">&quot;localhost,127.0.0.1,.local&quot;</span><br><br><span class="hljs-comment"># 验证</span><br>curl -x <span class="hljs-variable">$HTTP_PROXY</span> http://httpbin.org/ip<br></code></pre></td></tr></table></figure>
+
+<p>为什么这个方法靠谱？<code>ip route</code> 显示 WSL 的路由表，<code>default</code> 行的第 3 个字段就是 WSL 的默认网关——也就是 Windows 宿主机的 WSL 网卡 IP。只要 WSL 虚拟网卡没坏，这个值永远对。</p>
+<h3 id="方法-2：-etc-resolv-conf-取宿主机-IP（旧方法）"><a href="#方法-2：-etc-resolv-conf-取宿主机-IP（旧方法）" class="headerlink" title="方法 2：/etc/resolv.conf 取宿主机 IP（旧方法）"></a>方法 2：<code>/etc/resolv.conf</code> 取宿主机 IP（旧方法）</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">export</span> hostip=$(<span class="hljs-built_in">cat</span> /etc/resolv.conf | grep -oP <span class="hljs-string">&#x27;(?&lt;=nameserver ).*&#x27;</span>)<br><span class="hljs-built_in">export</span> HTTP_PROXY=<span class="hljs-string">&quot;http://<span class="hljs-variable">$&#123;hostip&#125;</span>:7897&quot;</span><br><span class="hljs-built_in">export</span> HTTPS_PROXY=<span class="hljs-string">&quot;http://<span class="hljs-variable">$&#123;hostip&#125;</span>:7897&quot;</span><br></code></pre></td></tr></table></figure>
+
+<p><strong>注意</strong>：如果 WSL2 用了 systemd-resolved（Ubuntu 22.04+ 默认），<code>/etc/resolv.conf</code> 可能被覆盖成 <code>127.0.0.53</code>，这时候取出来的是 systemd-resolved 的地址，不是宿主机 IP，代理就会断。所以这个方法不如方法 1 靠谱。</p>
+<h3 id="方法-3：直接用-127-0-0-1（最简便）"><a href="#方法-3：直接用-127-0-0-1（最简便）" class="headerlink" title="方法 3：直接用 127.0.0.1（最简便）"></a>方法 3：直接用 <code>127.0.0.1</code>（最简便）</h3><p>WSL2 默认开启了 <strong>localhost 转发</strong>（可以用 <code>/etc/wsl.conf</code> 里的 <code>[wsl2] localhostForwarding=true</code> 控制），所以 WSL 里的 <code>127.0.0.1</code> 可以映射到 Windows 主机的 <code>127.0.0.1</code>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">export</span> HTTP_PROXY=<span class="hljs-string">&quot;http://127.0.0.1:7897&quot;</span><br><span class="hljs-built_in">export</span> HTTPS_PROXY=<span class="hljs-string">&quot;http://127.0.0.1:7897&quot;</span><br><span class="hljs-built_in">export</span> ALL_PROXY=<span class="hljs-string">&quot;http://127.0.0.1:7897&quot;</span><br></code></pre></td></tr></table></figure>
+
+<p><strong>什么时候这个会失效</strong>？如果 <code>/etc/wsl.conf</code> 里设了 <code>localhostForwarding=false</code>，或者用了 <code>mirrored</code> 网络模式。</p>
+<h2 id="永久生效：写进-bashrc-zshrc"><a href="#永久生效：写进-bashrc-zshrc" class="headerlink" title="永久生效：写进 .bashrc &#x2F; .zshrc"></a>永久生效：写进 .bashrc &#x2F; .zshrc</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 宿主机 IP 自动获取</span><br><span class="hljs-built_in">export</span> WSL_HOST_IP=$(ip route | grep default | awk <span class="hljs-string">&#x27;&#123;print $3&#125;&#x27;</span>)<br><span class="hljs-built_in">export</span> PROXY_PORT=7897<br><br><span class="hljs-comment"># 开启代理</span><br><span class="hljs-function"><span class="hljs-title">proxy_on</span></span>() &#123;<br>    <span class="hljs-built_in">export</span> HTTP_PROXY=<span class="hljs-string">&quot;http://<span class="hljs-variable">$&#123;WSL_HOST_IP&#125;</span>:<span class="hljs-variable">$&#123;PROXY_PORT&#125;</span>&quot;</span><br>    <span class="hljs-built_in">export</span> HTTPS_PROXY=<span class="hljs-string">&quot;http://<span class="hljs-variable">$&#123;WSL_HOST_IP&#125;</span>:<span class="hljs-variable">$&#123;PROXY_PORT&#125;</span>&quot;</span><br>    <span class="hljs-built_in">export</span> ALL_PROXY=<span class="hljs-string">&quot;http://<span class="hljs-variable">$&#123;WSL_HOST_IP&#125;</span>:<span class="hljs-variable">$&#123;PROXY_PORT&#125;</span>&quot;</span><br>    <span class="hljs-built_in">export</span> NO_PROXY=<span class="hljs-string">&quot;localhost,127.0.0.1,.local&quot;</span><br>    <span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;✅ Proxy ON → <span class="hljs-variable">$&#123;WSL_HOST_IP&#125;</span>:<span class="hljs-variable">$&#123;PROXY_PORT&#125;</span>&quot;</span><br>&#125;<br><br><span class="hljs-comment"># 关闭代理</span><br><span class="hljs-function"><span class="hljs-title">proxy_off</span></span>() &#123;<br>    <span class="hljs-built_in">unset</span> HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY<br>    <span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;❌ Proxy OFF&quot;</span><br>&#125;<br><br><span class="hljs-comment"># 默认开启</span><br>proxy_on<br></code></pre></td></tr></table></figure>
+
+<p>写进 <code>~/.bashrc</code>（Bash）或 <code>~/.zshrc</code>（Zsh）后，每次开 shell 自动生效。</p>
+<h2 id="常用工具代理（WSL-里）"><a href="#常用工具代理（WSL-里）" class="headerlink" title="常用工具代理（WSL 里）"></a>常用工具代理（WSL 里）</h2><p>和 Windows 同理，某些工具不认环境变量：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># Git</span><br>git config --global http.proxy <span class="hljs-variable">$HTTP_PROXY</span><br>git config --global https.proxy <span class="hljs-variable">$HTTP_PROXY</span><br><br><span class="hljs-comment"># npm（注意 npm 在 WSL 里也有独立配置）</span><br>npm config <span class="hljs-built_in">set</span> proxy <span class="hljs-variable">$HTTP_PROXY</span><br>npm config <span class="hljs-built_in">set</span> https-proxy <span class="hljs-variable">$HTTP_PROXY</span><br><br><span class="hljs-comment"># pip3</span><br>pip3 config <span class="hljs-built_in">set</span> global.proxy <span class="hljs-variable">$HTTP_PROXY</span><br><br><span class="hljs-comment"># apt（Debian/Ubuntu）</span><br>sudo <span class="hljs-built_in">tee</span> /etc/apt/apt.conf.d/95proxies &lt;&lt; <span class="hljs-string">EOF</span><br><span class="hljs-string">Acquire::http::Proxy &quot;$HTTP_PROXY&quot;;</span><br><span class="hljs-string">Acquire::https::Proxy &quot;$HTTPS_PROXY&quot;;</span><br><span class="hljs-string">EOF</span><br><br><span class="hljs-comment"># Go</span><br>go <span class="hljs-built_in">env</span> -w HTTP_PROXY=<span class="hljs-variable">$HTTP_PROXY</span> HTTPS_PROXY=<span class="hljs-variable">$HTTPS_PROXY</span> GOPROXY=https://proxy.golang.org,direct<br></code></pre></td></tr></table></figure>
+
+<h2 id="踩坑与排查"><a href="#踩坑与排查" class="headerlink" title="踩坑与排查"></a>踩坑与排查</h2><h3 id="1-代理不通，curl-卡住"><a href="#1-代理不通，curl-卡住" class="headerlink" title="1. 代理不通，curl 卡住"></a>1. 代理不通，curl 卡住</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 步骤 1：确认宿主机 IP 对不对</span><br><span class="hljs-built_in">echo</span> <span class="hljs-variable">$WSL_HOST_IP</span><br><span class="hljs-comment"># 步骤 2：ping 宿主机</span><br>ping -c 1 <span class="hljs-variable">$WSL_HOST_IP</span><br><span class="hljs-comment"># 步骤 3：telnet 连代理端口</span><br><span class="hljs-built_in">timeout</span> 2 bash -c <span class="hljs-string">&quot;echo | nc -w 2 <span class="hljs-variable">$WSL_HOST_IP</span> 7897&quot;</span> &amp;&amp; <span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;端口通&quot;</span> || <span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;端口不通&quot;</span><br><span class="hljs-comment"># 步骤 4：Windows 端确认 Clash 还在跑，allow-lan 没被关</span><br></code></pre></td></tr></table></figure>
+
+<h3 id="2-代理通了但某些工具还是慢"><a href="#2-代理通了但某些工具还是慢" class="headerlink" title="2. 代理通了但某些工具还是慢"></a>2. 代理通了但某些工具还是慢</h3><p>检查那个工具是否独立配置了代理（<code>git config</code>、<code>npm config</code>），优先级高于环境变量。</p>
+<h3 id="3-Windows-上改了代理端口"><a href="#3-Windows-上改了代理端口" class="headerlink" title="3. Windows 上改了代理端口"></a>3. Windows 上改了代理端口</h3><p>比如把 mixed-port 从 7897 改成 7898，WSL 里的端口也要改。建议把端口抽成变量（<code>export PROXY_PORT=7897</code>）在 .bashrc 里集中管理。</p>
+<h3 id="4-WSL-重启后-IP-变了"><a href="#4-WSL-重启后-IP-变了" class="headerlink" title="4. WSL 重启后 IP 变了"></a>4. WSL 重启后 IP 变了</h3><p>正常，因为 WSL 的网段是动态分配的。所以 <strong>每次 shell 启动都自动执行 <code>ip route</code> 取 IP</strong> 是对的，不要硬编码 IP。</p>
+<h3 id="5-防火墙拦截"><a href="#5-防火墙拦截" class="headerlink" title="5. 防火墙拦截"></a>5. 防火墙拦截</h3><p>Windows Defender 防火墙如果拦了 WSL 网段访问 7897 端口，也会不通。临时验证可以：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs powershell"><span class="hljs-comment"># 在 Windows PowerShell（管理员）里</span><br><span class="hljs-comment"># 关闭防火墙测试（不要长期这么用！）</span><br><span class="hljs-built_in">Set-NetFirewallProfile</span> <span class="hljs-literal">-Enabled</span> False<br></code></pre></td></tr></table></figure>
+
+<p>如果防火墙一关代理就通了，说明就是防火墙的问题，需要手动加一条入站规则放行 WSL 网段 → 7897。</p>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>命令</th>
+<th>可靠性</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ip route</td>
+<td><code>ip route | grep default | awk &#39;&#123;print $3&#125;&#39;</code></td>
+<td>⭐⭐⭐⭐⭐</td>
+<td>最通用，不依赖任何配置</td>
+</tr>
+<tr>
+<td>resolv.conf</td>
+<td><code>grep nameserver /etc/resolv.conf</code></td>
+<td>⭐⭐⭐</td>
+<td>systemd-resolved 下失效</td>
+</tr>
+<tr>
+<td>127.0.0.1</td>
+<td>直接写</td>
+<td>⭐⭐⭐⭐</td>
+<td>依赖 localhost forwarding</td>
+</tr>
+<tr>
+<td>永久生效</td>
+<td>写进 .bashrc</td>
+<td>-</td>
+<td>自动获取 IP + 默认开启</td>
+</tr>
+<tr>
+<td>工具单独配</td>
+<td>git&#x2F;npm&#x2F;pip 各自 config</td>
+<td>-</td>
+<td>覆盖环境变量</td>
+</tr>
+</tbody></table>
+<p><strong>核心口诀</strong>：Windows 端 <code>allow-lan: true</code> + WSL 里拿宿主机 IP + 设环境变量 + 工具单独配齐。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://github.com/clash-verge-rev/clash-verge-rev">Clash Verge Rev GitHub</a></li>
+<li><a target="_blank" rel="noopener" href="https://wiki.metacubex.one/config/general/">mihomo documentation</a> allow-lan 说明</li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/windows/wsl/">Microsoft WSL Documentation</a> localhost forwarding &#x2F; mirrored 模式</li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Proxy/" class="category-chain-item">Proxy</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Linux/" class="print-no-link">#Linux</a>
+      
+        <a href="/tags/%E4%BB%A3%E7%90%86/" class="print-no-link">#代理</a>
+      
+        <a href="/tags/Clash/" class="print-no-link">#Clash</a>
+      
+        <a href="/tags/WSL/" class="print-no-link">#WSL</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2022/10/28/ssh_remote_dev_workflow/" title="SSH 远程开发实战：VS Code + rsync + tmux + sshfs">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">SSH 远程开发实战：VS Code + rsync + tmux + sshfs</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2022/09/23/oh_my_zsh_guide/" title="Oh My Zsh 从 Gitee 镜像到插件体系">
+                        <span class="hidden-mobile">Oh My Zsh 从 Gitee 镜像到插件体系</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

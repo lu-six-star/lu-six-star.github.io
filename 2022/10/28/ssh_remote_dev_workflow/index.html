@@ -1,0 +1,780 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="SSH 系列前两篇把密钥和 config 讲透了，第三篇补一个远程开发实战——从 Windows 本机连一台 Linux 开发机，用 VS Code Remote SSH 当编辑器、rsync&#x2F;sftp 同步文件、tmux 保持会话、sshfs 挂远程目录、mosh 解决网络抖动断线。ssh config + 密钥认证那一套前面文章已经讲了，本篇聚焦”登录过去之后，怎么高效干活”。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="SSH 远程开发实战：VS Code + rsync + tmux + sshfs">
+<meta property="og:url" content="https://lu-six-star.github.io/2022/10/28/ssh_remote_dev_workflow/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="SSH 系列前两篇把密钥和 config 讲透了，第三篇补一个远程开发实战——从 Windows 本机连一台 Linux 开发机，用 VS Code Remote SSH 当编辑器、rsync&#x2F;sftp 同步文件、tmux 保持会话、sshfs 挂远程目录、mosh 解决网络抖动断线。ssh config + 密钥认证那一套前面文章已经讲了，本篇聚焦”登录过去之后，怎么高效干活”。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/ssh-remote-cover.png">
+<meta property="article:published_time" content="2022-10-28T01:48:20.000Z">
+<meta property="article:modified_time" content="2026-12-01T06:00:32.567Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="SSH">
+<meta property="article:tag" content="远程开发">
+<meta property="article:tag" content="VS Code">
+<meta property="article:tag" content="tmux">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/ssh-remote-cover.png">
+  
+  
+  
+  <title>SSH 远程开发实战：VS Code + rsync + tmux + sshfs - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/ssh-remote-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="SSH 远程开发实战：VS Code + rsync + tmux + sshfs"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2022-10-28 09:48" pubdate>
+          2022年10月28日 上午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          4.1k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          35 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">SSH 远程开发实战：VS Code + rsync + tmux + sshfs</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>SSH 系列前两篇把密钥和 config 讲透了，第三篇补一个<strong>远程开发实战</strong>——从 Windows 本机连一台 Linux 开发机，用 VS Code Remote SSH 当编辑器、rsync&#x2F;sftp 同步文件、tmux 保持会话、sshfs 挂远程目录、mosh 解决网络抖动断线。ssh config + 密钥认证那一套前面文章已经讲了，本篇聚焦”登录过去之后，怎么高效干活”。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="这个系列会写什么"><a href="#这个系列会写什么" class="headerlink" title="这个系列会写什么"></a>这个系列会写什么</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>一次 ssh 登录到底发生了什么</td>
+<td><a href="/ssh-01-handshake/">已发布</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>密钥与免密登录：authorized_keys、ssh-agent</td>
+<td><a href="/ssh-02-keys/">已发布</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>ssh config：别名、多主机与跳板机</td>
+<td><a href="/ssh-03-config/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>端口转发：-L &#x2F; -R &#x2F; -D</td>
+<td><a href="/ssh-04-forwarding/">已发布</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>故障排查：握手慢 &#x2F; 拒绝密钥 &#x2F; 连接被重置</td>
+<td><a href="/ssh-05-troubleshooting/">已发布</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>远程开发实战</strong>（本篇）</td>
+<td><strong>本篇</strong></td>
+</tr>
+</tbody></table>
+<h2 id="架构总览"><a href="#架构总览" class="headerlink" title="架构总览"></a>架构总览</h2><p><img src="/images/ssh-remote-dev.png" srcset="/img/loading.gif" lazyload alt="SSH 远程开发工作流"></p>
+<p>整体就是：<strong>本地开发机</strong>（Windows&#x2F;macOS）通过 SSH 加密隧道连到<strong>远程 Linux 服务器</strong>，VS Code Remote SSH 负责编辑器、tmux 负责会话持久化、rsync&#x2F;sshfs 负责文件同步、mosh 解决断线重连。</p>
+<h2 id="一、前置条件：SSH-免密登录先搞定"><a href="#一、前置条件：SSH-免密登录先搞定" class="headerlink" title="一、前置条件：SSH 免密登录先搞定"></a>一、前置条件：SSH 免密登录先搞定</h2><p>如果还没搞定免密，先按 ssh-02 的步骤走一遍，这里快速回顾关键检查点：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 1. 检查 ~/.ssh 权限（远程服务器上）</span><br><span class="hljs-built_in">chmod</span> 700 ~/.ssh<br><span class="hljs-built_in">chmod</span> 600 ~/.ssh/authorized_keys<br><span class="hljs-comment"># 权限不对 sshd 会直接拒绝密钥登录</span><br><br><span class="hljs-comment"># 2. 检查 sshd 配置（远程服务器 /etc/ssh/sshd_config）</span><br>PubkeyAuthentication <span class="hljs-built_in">yes</span>       <span class="hljs-comment"># 密钥认证必须开</span><br>AuthorizedKeysFile .ssh/authorized_keys<br>PermitRootLogin no             <span class="hljs-comment"># 禁止 root 直接登录</span><br><br><span class="hljs-comment"># 3. 本地 ~/.ssh/config 模板</span><br>Host devbox<br>    HostName 192.168.1.100<br>    User chris<br>    IdentityFile ~/.ssh/id_ed25519<br>    ServerAliveInterval 30     <span class="hljs-comment"># 30s 发一次心跳，防止网络空闲被踢</span><br>    ServerAliveCountMax 3      <span class="hljs-comment"># 连丢 3 次才断</span><br></code></pre></td></tr></table></figure>
+
+<p>配置好 <code>ssh devbox</code> 就能一条命令登录。</p>
+<h2 id="二、VS-Code-Remote-SSH"><a href="#二、VS-Code-Remote-SSH" class="headerlink" title="二、VS Code Remote SSH"></a>二、VS Code Remote SSH</h2><p>这是远程开发的主力工具——本地 VS Code 连过去，代码在远程机器上跑、调试、编译。</p>
+<h3 id="安装与连接"><a href="#安装与连接" class="headerlink" title="安装与连接"></a>安装与连接</h3><ol>
+<li>VS Code 里装插件 <code>Remote - SSH</code></li>
+<li>按 <code>Ctrl+Shift+P</code> → <code>Remote-SSH: Connect to Host</code></li>
+<li>选 config 里配好的 <code>devbox</code></li>
+<li>第一次会让你信任服务器指纹 → accept</li>
+<li>VS Code 会自动在远程装 server（<code>~/.vscode-server/bin/&lt;commit&gt;/</code>）</li>
+</ol>
+<h3 id="常见问题排查"><a href="#常见问题排查" class="headerlink" title="常见问题排查"></a>常见问题排查</h3><figure class="highlight stylus"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs stylus">连接超时 → 检查 SSH config 的 HostName/Port/防火墙<br><span class="hljs-string">&quot;Permission denied (publickey)&quot;</span> → ssh -v devbox 看详细日志，检查密钥路径<br>server 安装失败 → 远程 curl 访问 <span class="hljs-selector-tag">code</span><span class="hljs-selector-class">.visualstudio</span><span class="hljs-selector-class">.com</span> 会不会被墙（国内要设代理）<br></code></pre></td></tr></table></figure>
+
+<h3 id="国内网络让-VS-Code-Server-装得上"><a href="#国内网络让-VS-Code-Server-装得上" class="headerlink" title="国内网络让 VS Code Server 装得上"></a>国内网络让 VS Code Server 装得上</h3><p>远程服务器 <code>~/.bashrc</code> 里加代理：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">export</span> HTTP_PROXY=<span class="hljs-string">&quot;http://127.0.0.1:7897&quot;</span>   <span class="hljs-comment"># 换你自己的代理</span><br><span class="hljs-built_in">export</span> HTTPS_PROXY=<span class="hljs-string">&quot;http://127.0.0.1:7897&quot;</span><br></code></pre></td></tr></table></figure>
+
+<p>然后重启 VS Code Remote SSH 连接。</p>
+<h2 id="三、tmux：会话持久化（必装）"><a href="#三、tmux：会话持久化（必装）" class="headerlink" title="三、tmux：会话持久化（必装）"></a>三、tmux：会话持久化（必装）</h2><p>SSH 连接会断——手机热点切网络、笔记本合盖、路由器重启。断开后你开的 vim、跑的编译、tail 的日志<strong>全没了</strong>。tmux 就是解决这个的：</p>
+<figure class="highlight nestedtext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs nestedtext"><span class="hljs-attribute">tmux session（服务端持久）</span><br><span class="hljs-attribute">  ├── 窗口 0</span><span class="hljs-punctuation">:</span> <span class="hljs-string">vim 改代码</span><br>  <span class="hljs-attribute">├── 窗口 1</span><span class="hljs-punctuation">:</span> <span class="hljs-string">make 编译</span><br>  <span class="hljs-attribute">└── 窗口 2</span><span class="hljs-punctuation">:</span> <span class="hljs-string">tail -f logs/app.log</span><br>  <br>SSH 客户端（可以断开重连）<br>  └── tmux attach → 回到上次界面<br></code></pre></td></tr></table></figure>
+
+<h3 id="安装"><a href="#安装" class="headerlink" title="安装"></a>安装</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># Debian/Ubuntu</span><br>sudo apt install tmux -y<br><br><span class="hljs-comment"># CentOS/RHEL</span><br>sudo yum install tmux -y<br><br><span class="hljs-comment"># macOS</span><br>brew install tmux<br></code></pre></td></tr></table></figure>
+
+<h3 id="常用命令速查"><a href="#常用命令速查" class="headerlink" title="常用命令速查"></a>常用命令速查</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 会话管理</span><br>tmux new -s dev        <span class="hljs-comment"># 新建会话，名字 dev</span><br>tmux <span class="hljs-built_in">ls</span>                <span class="hljs-comment"># 列出所有会话</span><br>tmux attach -t dev     <span class="hljs-comment"># 回到 dev 会话</span><br>tmux kill-session -t dev<br><br><span class="hljs-comment"># 会话内操作（先按 Ctrl+B，再按以下键）</span><br>Ctrl+B → c             <span class="hljs-comment"># 新建窗口</span><br>Ctrl+B → 0/1/2...      <span class="hljs-comment"># 切换窗口</span><br>Ctrl+B → n / p         <span class="hljs-comment"># 下一个 / 上一个窗口</span><br>Ctrl+B → %             <span class="hljs-comment"># 左右分屏</span><br>Ctrl+B → <span class="hljs-string">&quot;             # 上下分屏</span><br><span class="hljs-string">Ctrl+B → d             # detach（会话后台保留）</span><br><span class="hljs-string">Ctrl+B → [             # 进入滚动/复制模式</span><br></code></pre></td></tr></table></figure>
+
+<h3 id="我的-tmux-最佳实践"><a href="#我的-tmux-最佳实践" class="headerlink" title="我的 tmux 最佳实践"></a>我的 tmux 最佳实践</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># SSH 登录后自动进 tmux（写进 ~/.bashrc）</span><br><span class="hljs-keyword">if</span> [[ -z <span class="hljs-string">&quot;<span class="hljs-variable">$TMUX</span>&quot;</span> ]] &amp;&amp; <span class="hljs-built_in">command</span> -v tmux &gt;/dev/null 2&gt;&amp;1; <span class="hljs-keyword">then</span><br>    <span class="hljs-built_in">exec</span> tmux new -A -s dev<br><span class="hljs-keyword">fi</span><br></code></pre></td></tr></table></figure>
+
+<ul>
+<li>首次登录 → 自动创建 dev 会话</li>
+<li>再次登录 → 自动 attach 回 dev 会话</li>
+<li>远程跑 <code>make -j8</code> 编译到一半断网 → 重连回来继续看进度</li>
+</ul>
+<h2 id="四、文件同步"><a href="#四、文件同步" class="headerlink" title="四、文件同步"></a>四、文件同步</h2><h3 id="rsync（推荐，只传增量）"><a href="#rsync（推荐，只传增量）" class="headerlink" title="rsync（推荐，只传增量）"></a>rsync（推荐，只传增量）</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 把本地目录同步到远程</span><br>rsync -avz --progress ./project/ devbox:/home/chris/project/<br><span class="hljs-comment"># -a: archive（权限/时间/符号链接都保留）</span><br><span class="hljs-comment"># -v: verbose</span><br><span class="hljs-comment"># -z: 压缩传输</span><br><br><span class="hljs-comment"># 从远程拉下来</span><br>rsync -avz --progress devbox:/home/chris/project/ ./project/<br><br><span class="hljs-comment"># 排除 .git、build 目录</span><br>rsync -avz --progress \<br>    --exclude=<span class="hljs-string">&#x27;.git/&#x27;</span> \<br>    --exclude=<span class="hljs-string">&#x27;build/&#x27;</span> \<br>    --exclude=<span class="hljs-string">&#x27;*.o&#x27;</span> \<br>    ./project/ devbox:/home/chris/project/<br></code></pre></td></tr></table></figure>
+
+<h3 id="VS-Code-改完自动保存-→-远程跑"><a href="#VS-Code-改完自动保存-→-远程跑" class="headerlink" title="VS Code 改完自动保存 → 远程跑"></a>VS Code 改完自动保存 → 远程跑</h3><p>用 VS Code Remote SSH 直接改远程文件是最顺滑的方式——<code>~/.vscode-server/</code> 里自动有。VS Code 的保存 → 编译 → 跑测试的循环不经过 SSH，就是远程本地操作。</p>
+<h3 id="sshfs（把远程目录当本地磁盘）"><a href="#sshfs（把远程目录当本地磁盘）" class="headerlink" title="sshfs（把远程目录当本地磁盘）"></a>sshfs（把远程目录当本地磁盘）</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># Windows（用 WSL 或 Git Bash + sshfs-win）</span><br><span class="hljs-comment"># macOS</span><br>brew install --cask macfuse<br>brew install sshfs<br><span class="hljs-built_in">mkdir</span> ~/remote<br>sshfs devbox:/home/chris ~/remote<br><br><span class="hljs-comment"># 卸载</span><br>umount ~/remote<br></code></pre></td></tr></table></figure>
+
+<p>挂载好之后 Finder &#x2F; Explorer 里直接访问远程文件系统，跟本地一样拖拖拽拽。但注意性能——大量小文件操作慢。</p>
+<h2 id="五、mosh：断线重连神器（可选但推荐）"><a href="#五、mosh：断线重连神器（可选但推荐）" class="headerlink" title="五、mosh：断线重连神器（可选但推荐）"></a>五、mosh：断线重连神器（可选但推荐）</h2><p>SSH 连接一断就要重新 <code>ssh devbox</code> + <code>tmux attach</code>。mosh 用 UDP，网络抖动、切 WiFi、甚至 IP 变了都能自动重连：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 远程服务器先装</span><br>sudo apt install mosh -y<br><br><span class="hljs-comment"># 本地直接换 mosh 登录</span><br>mosh devbox<br><br><span class="hljs-comment"># mosh 会自动起 ssh session，然后用 UDP 接手</span><br><span class="hljs-comment"># 切 WiFi 试试——终端不丢，光标还在原地</span><br></code></pre></td></tr></table></figure>
+
+<h2 id="六、跳板机场景（多台开发机）"><a href="#六、跳板机场景（多台开发机）" class="headerlink" title="六、跳板机场景（多台开发机）"></a>六、跳板机场景（多台开发机）</h2><p>如果要经过一台 bastion 跳板机才能连到内网开发机：</p>
+<figure class="highlight mipsasm"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs mipsasm">你 ──→ <span class="hljs-keyword">bastion </span>──→ devbox<br></code></pre></td></tr></table></figure>
+
+<p>ssh config 里加：</p>
+<figure class="highlight crmsh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs crmsh">Host devbox<br>    HostName <span class="hljs-number">10.0</span>.<span class="hljs-number">0.100</span>    <span class="hljs-comment"># devbox 在内网的 IP</span><br>    <span class="hljs-keyword">User</span> <span class="hljs-title">chris</span><br>    ProxyJump bastion       <span class="hljs-comment"># 自动通过 bastion 跳转</span><br><br>Host bastion<br>    HostName bastion.example.com<br>    <span class="hljs-keyword">User</span> <span class="hljs-title">jumpuser</span><br>    IdentityFile ~/.ssh/bastion_key<br></code></pre></td></tr></table></figure>
+
+<p>然后 <code>ssh devbox</code> 一条命令自动两次握手。</p>
+<h2 id="七、踩坑速查"><a href="#七、踩坑速查" class="headerlink" title="七、踩坑速查"></a>七、踩坑速查</h2><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>根因</th>
+<th>解决</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>VS Code Remote SSH 反复断</td>
+<td>网络不稳定</td>
+<td><code>ServerAliveInterval 30</code> + mosh</td>
+</tr>
+<tr>
+<td>tmux 里 vim 配色错乱</td>
+<td>tmux 不认 truecolor</td>
+<td><code>set -g default-terminal &quot;tmux-256color&quot;</code> 写进 ~&#x2F;.tmux.conf</td>
+</tr>
+<tr>
+<td>rsync 权限被拒</td>
+<td>.ssh 或 authorized_keys 权限不对</td>
+<td><code>chmod 700 ~/.ssh &amp;&amp; chmod 600 ~/.ssh/authorized_keys</code></td>
+</tr>
+<tr>
+<td>远程编译后 exit code 丢了</td>
+<td>SSH 断了 bash 进程也没了</td>
+<td>在 tmux 里跑编译，不要直接在 ssh shell 里</td>
+</tr>
+<tr>
+<td>sshfs 挂载卡死</td>
+<td>网络抖动</td>
+<td>sshfs 有 reconnect 选项：<code>sshfs devbox:/home ~/remote -o reconnect,ServerAliveInterval=15</code></td>
+</tr>
+<tr>
+<td>Windows 上没有 sshfs</td>
+<td>Windows 原生不支持</td>
+<td>用 VS Code Remote SSH 代替，或装 WSL 后用 sshfs</td>
+</tr>
+</tbody></table>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><table>
+<thead>
+<tr>
+<th>工具</th>
+<th>解决什么问题</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SSH 密钥 + config</td>
+<td>免密 + 别名</td>
+<td><code>ssh devbox</code> 一条命令</td>
+</tr>
+<tr>
+<td>VS Code Remote SSH</td>
+<td>远程编辑器</td>
+<td>改完直接跑</td>
+</tr>
+<tr>
+<td>tmux</td>
+<td>会话持久化</td>
+<td>断线回来继续</td>
+</tr>
+<tr>
+<td>rsync</td>
+<td>手动同步</td>
+<td>只传增量，<code>--exclude</code> 排垃圾</td>
+</tr>
+<tr>
+<td>sshfs</td>
+<td>远程目录当本地</td>
+<td>拖拖拽拽</td>
+</tr>
+<tr>
+<td>mosh</td>
+<td>网络抖动</td>
+<td>UDP 抗切换</td>
+</tr>
+</tbody></table>
+<p><strong>最小组合</strong>：SSH config + VS Code Remote SSH + tmux。装完这三样，远程开发的 80% 问题就没了。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://code.visualstudio.com/docs/remote/ssh">VS Code Remote SSH Documentation</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/tmux/tmux/wiki">tmux Wiki</a></li>
+<li><a target="_blank" rel="noopener" href="https://man7.org/linux/man-pages/man1/rsync.1.html">rsync man page</a></li>
+<li><a target="_blank" rel="noopener" href="https://mosh.org/">mosh - Mobile Shell</a></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/SSH-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">SSH 学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/SSH/" class="print-no-link">#SSH</a>
+      
+        <a href="/tags/%E8%BF%9C%E7%A8%8B%E5%BC%80%E5%8F%91/" class="print-no-link">#远程开发</a>
+      
+        <a href="/tags/VS-Code/" class="print-no-link">#VS Code</a>
+      
+        <a href="/tags/tmux/" class="print-no-link">#tmux</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2022/10/28/create_github_hexo/" title="GitHub + Hexo 搭建博客：全流程真机复刻">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">GitHub + Hexo 搭建博客：全流程真机复刻</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2022/09/23/wsl_proxy_setup/" title="WSL2 代理配置：桥接 Windows Clash 到 WSL">
+                        <span class="hidden-mobile">WSL2 代理配置：桥接 Windows Clash 到 WSL</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
