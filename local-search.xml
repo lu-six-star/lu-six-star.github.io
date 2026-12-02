@@ -1418,13 +1418,13 @@
     
     <tags>
       
-      <tag>代理</tag>
-      
-      <tag>Clash</tag>
+      <tag>WSL</tag>
       
       <tag>Linux</tag>
       
-      <tag>WSL</tag>
+      <tag>代理</tag>
+      
+      <tag>Clash</tag>
       
     </tags>
     
@@ -1478,13 +1478,13 @@
     
     <tags>
       
-      <tag>Windows</tag>
-      
-      <tag>PowerShell</tag>
-      
       <tag>代理</tag>
       
       <tag>Clash</tag>
+      
+      <tag>Windows</tag>
+      
+      <tag>PowerShell</tag>
       
     </tags>
     
@@ -1509,9 +1509,9 @@
     
     <tags>
       
-      <tag>代理</tag>
-      
       <tag>Linux</tag>
+      
+      <tag>代理</tag>
       
       <tag>Shell</tag>
       
