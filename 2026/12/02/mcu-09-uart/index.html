@@ -1,0 +1,772 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="上一篇的 semihosting 是调试捷径，真芯片上不存在。这一篇走真实芯片的路：直接往 CMSDK UART0 的寄存器逐字节写——先配 CTRL、再轮询 FR、最后写 DATA。这就是第一篇「点灯魔法数字」的完整版故事：往一个地址写数，外设真的动了。 输出被 QEMU 的 serial 后端接到宿主机文件里，全程不依赖任何调试通道。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="嵌入式学习笔记（九）：UART 输出全链路">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/02/mcu-09-uart/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="上一篇的 semihosting 是调试捷径，真芯片上不存在。这一篇走真实芯片的路：直接往 CMSDK UART0 的寄存器逐字节写——先配 CTRL、再轮询 FR、最后写 DATA。这就是第一篇「点灯魔法数字」的完整版故事：往一个地址写数，外设真的动了。 输出被 QEMU 的 serial 后端接到宿主机文件里，全程不依赖任何调试通道。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/mcu-09-cover.png">
+<meta property="article:published_time" content="2026-12-02T09:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-02T03:14:42.120Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="Cortex-M">
+<meta property="article:tag" content="QEMU">
+<meta property="article:tag" content="UART">
+<meta property="article:tag" content="外设">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/mcu-09-cover.png">
+  
+  
+  
+  <title>嵌入式学习笔记（九）：UART 输出全链路 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/mcu-09-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="嵌入式学习笔记（九）：UART 输出全链路"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-02 17:00" pubdate>
+          2026年12月2日 下午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          2.7k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          23 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">嵌入式学习笔记（九）：UART 输出全链路</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>上一篇的 semihosting 是调试捷径，真芯片上不存在。这一篇走<strong>真实芯片的路</strong>：直接往 CMSDK UART0 的寄存器逐字节写——先配 CTRL、再轮询 FR、最后写 DATA。这就是第一篇「点灯魔法数字」的完整版故事：往一个地址写数，外设真的动了。</p>
+<p>输出被 QEMU 的 serial 后端接到宿主机文件里，全程不依赖任何调试通道。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="这个系列会写什么"><a href="#这个系列会写什么" class="headerlink" title="这个系列会写什么"></a>这个系列会写什么</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>一颗芯片里到底有什么：MCU 内部地图</td>
+<td><a href="/2026/12/02/mcu-01-chip-map/">已发布</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>寄存器组与运行模式：R0-R15、双堆栈与两个世界</td>
+<td><a href="/2026/12/02/mcu-02-registers/">已发布</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>4GB 内存地图：为什么外设也是”内存”，以及位带魔法</td>
+<td><a href="/2026/12/02/mcu-03-memory-map/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>启动流程：从上电到 main，逐条指令拆给你看</td>
+<td><a href="/2026/12/02/mcu-04-boot/">已发布</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>NVIC：中断怎么排队、怎么抢占、怎么嵌套</td>
+<td><a href="/2026/12/02/mcu-05-nvic/">已发布</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td>时钟树与 SysTick：CPU 的心跳从哪来</td>
+<td><a href="/2026/12/02/mcu-06-clock-systick/">已发布</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>附录：mcu-lab 全部实验代码与反汇编日志</td>
+<td><a href="/2026/12/02/mcu-07-appendix/">已发布</a></td>
+</tr>
+<tr>
+<td>8</td>
+<td>零硬件真跑 QEMU：虚拟芯片上电</td>
+<td><a href="/2026/12/02/mcu-08-qemu-boot/">已发布</a></td>
+</tr>
+<tr>
+<td>9</td>
+<td>UART 输出全链路：寄存器直写，不靠捷径</td>
+<td><strong>本篇</strong></td>
+</tr>
+<tr>
+<td>10</td>
+<td>GDB 远程调试：断点、单步与观察点</td>
+<td><a href="/2026/12/02/mcu-10-gdb/">已发布</a></td>
+</tr>
+<tr>
+<td>11</td>
+<td>单步看启动流程：给纸面分析补运行证据</td>
+<td><a href="/2026/12/02/mcu-11-boot-step/">已发布</a></td>
+</tr>
+<tr>
+<td>12</td>
+<td>附录：QEMU 实验包与复现步骤</td>
+<td><a href="/2026/12/02/mcu-12-appendix/">已发布</a></td>
+</tr>
+</tbody></table>
+<h2 id="一、回到”魔法数字”的本体"><a href="#一、回到”魔法数字”的本体" class="headerlink" title="一、回到”魔法数字”的本体"></a>一、回到”魔法数字”的本体</h2><p>第一篇我们说：往 0x4001080C 写 1，灯就亮。这一篇做同样的事，只是外设换成 UART、产物换成字符：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs c">UART0_DATA = (<span class="hljs-type">uint32_t</span>)c;   <span class="hljs-comment">/* 往 0x40004000 写一个字节 = 发送一个字符 */</span><br></code></pre></td></tr></table></figure>
+
+<p>和点灯的 <code>*(volatile uint32_t *)0x4001080C |= (1u&lt;&lt;5)</code> 是同构的：<strong>外设 &#x3D; 总线地址空间里的一块寄存器</strong>，写它就是指挥它。区别在于 UART 是”流式”外设，需要一点协议——确认 FIFO 有空位再写。</p>
+<h2 id="二、原理：一个字节的全链路"><a href="#二、原理：一个字节的全链路" class="headerlink" title="二、原理：一个字节的全链路"></a>二、原理：一个字节的全链路</h2><p><img src="/images/mcu-09-uart-path.png" srcset="/img/loading.gif" lazyload alt="UART 数据通路"></p>
+<p>mps2-an386 板上 UART0 是 CMSDK APB UART，基址 <strong>0x40004000</strong>，四个关键寄存器：</p>
+<table>
+<thead>
+<tr>
+<th>偏移</th>
+<th>寄存器</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>+0x00</td>
+<td>DATA</td>
+<td>写 &#x3D; 发送一个字节；读 &#x3D; 收到的字节</td>
+</tr>
+<tr>
+<td>+0x04</td>
+<td>BAUDDIV</td>
+<td>波特率分频（QEMU 不真算波特率，但要有合法值）</td>
+</tr>
+<tr>
+<td>+0x08</td>
+<td>CTRL</td>
+<td>bit0 TXEN &#x2F; bit1 RXEN——<strong>必须先开</strong></td>
+</tr>
+<tr>
+<td>+0x18</td>
+<td>FR</td>
+<td>bit5 TXFF：发送 FIFO 满</td>
+</tr>
+</tbody></table>
+<p>发送一个字节的完整流程（真芯片完全一样）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">配 CTRL 打开发送 → 轮询 FR 的 TXFF 位（满了就等）→ 写 DATA → 硬件搬走<br></code></pre></td></tr></table></figure>
+
+<p>QEMU 在这条链路的角色只有一处：<strong>UART 字节流的归宿</strong>。<code>-serial file:uart_out.txt</code> 把 UART0 接到宿主机的文件后端——虚拟外设的每个字节真实落到文件里。</p>
+<h2 id="三、实测：逐字节轮询输出"><a href="#三、实测：逐字节轮询输出" class="headerlink" title="三、实测：逐字节轮询输出"></a>三、实测：逐字节轮询输出</h2><p>完整源码 <a href="file:///C:/Users/Chris/Desktop/AI_Work/博客/mcu-lab/exp08_uart/uart_hello.c">exp08_uart&#x2F;uart_hello.c</a>，核心就这几行：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">uart_putc</span><span class="hljs-params">(<span class="hljs-type">char</span> c)</span><br>&#123;<br>    <span class="hljs-keyword">while</span> (UART0_FR &amp; FR_TXFF)   <span class="hljs-comment">/* FIFO 满就轮询等待 */</span><br>        ;<br>    UART0_DATA = (<span class="hljs-type">uint32_t</span>)c;<br>&#125;<br><br><span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">uart_puts</span><span class="hljs-params">(<span class="hljs-type">const</span> <span class="hljs-type">char</span> *s)</span><br>&#123;<br>    <span class="hljs-keyword">while</span> (*s)<br>        uart_putc(*s++);<br>&#125;<br><br><span class="hljs-comment">/* Reset_Handler 里： */</span><br>UART0_BAUD = <span class="hljs-number">32u</span>;            <span class="hljs-comment">/* 任意合法分频 */</span><br>UART0_CTRL = CTRL_TX_RX;     <span class="hljs-comment">/* 打开发送/接收 */</span><br>uart_puts(<span class="hljs-string">&quot;uart0 on QEMU mps2-an386: byte-by-byte polling output\n&quot;</span>);<br><span class="hljs-keyword">for</span> (<span class="hljs-keyword">volatile</span> <span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">10</span>; ++i) &#123;<br>    uart_putc(<span class="hljs-string">&#x27;0&#x27;</span> + i);<br>    uart_putc(<span class="hljs-string">&#x27; &#x27;</span>);<br>&#125;<br></code></pre></td></tr></table></figure>
+
+<p>运行（semihosting 只用来最后退出）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs bash">qemu-system-arm -M mps2-an386 -kernel uart_hello.elf \<br>    -serial file:uart_out.txt -display none -monitor none -semihosting<br></code></pre></td></tr></table></figure>
+
+<p>实测 <code>uart_out.txt</code> 内容（日志 <a href="file:///C:/Users/Chris/Desktop/AI_Work/博客/mcu-lab/results/09-qemu-uart.txt">results&#x2F;09-qemu-uart.txt</a>）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">uart0 on QEMU mps2-an386: byte-by-byte polling output<br>0 1 2 3 4 5 6 7 8 9 <br>done.<br></code></pre></td></tr></table></figure>
+
+<p><strong>一个字节不丢</strong>。这条输出走过的是完整外设链路：CPU 写 DATA 寄存器 → 虚拟 FIFO → QEMU serial 后端 → 宿主机文件——和真芯片把字符送上串口线的流程同构。</p>
+<h3 id="两条输出通道的对比"><a href="#两条输出通道的对比" class="headerlink" title="两条输出通道的对比"></a>两条输出通道的对比</h3><table>
+<thead>
+<tr>
+<th></th>
+<th>semihosting（上篇）</th>
+<th>UART（本篇）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>依赖</td>
+<td>QEMU 调试服务</td>
+<td>无，纯外设寄存器</td>
+</tr>
+<tr>
+<td>真芯片可用</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>速度</td>
+<td>快（陷阱直通宿主机）</td>
+<td>慢（轮询 + 波特率）</td>
+</tr>
+<tr>
+<td>教学价值</td>
+<td>让程序先跑起来</td>
+<td>真实外设编程范式</td>
+</tr>
+</tbody></table>
+<p>工程实践里两者都留：semihosting 用于开发期断言和日志，UART 输出随固件带到真板子上。</p>
+<h2 id="四、踩坑记录"><a href="#四、踩坑记录" class="headerlink" title="四、踩坑记录"></a>四、踩坑记录</h2><ol>
+<li><strong>CTRL 忘了置位 &#x3D; 无输出且无报错</strong>——FIFO 永远”不工作”，程序卡在轮询里。外设编程的第一戒律：先开再问。</li>
+<li><strong><code>-serial file:</code> 与 <code>-nographic</code> 冲突</strong>——后者把串口绑到 stdio，前者要接后端，同时给会报重复绑定。脚本场景用 <code>-display none -monitor none</code> + 显式 <code>-serial</code> 目标。</li>
+<li><strong>PowerShell 里 stderr 警告会变成红色 ErrorRecord 噪音</strong>（ld 的 RWX 警告触发 <code>NativeCommandError</code>），中断了命令链——老老实实把编译和运行分两步跑，或用 Python subprocess 驱动（交接文档踩坑 #10 的老朋友）。</li>
+<li><strong>轮询是阻塞的</strong>——<code>while (FR &amp; TXFF)</code> 期间 CPU 什么都干不了。中断 + 环形缓冲才是量产姿势（数据结构系列的 tsqueue 正好是它的地基）。</li>
+</ol>
+<h2 id="五、小结-下一篇预告"><a href="#五、小结-下一篇预告" class="headerlink" title="五、小结 + 下一篇预告"></a>五、小结 + 下一篇预告</h2><ul>
+<li>UART 输出 &#x3D; 配 CTRL → 轮询 FR → 写 DATA，真芯片与 QEMU 完全同构；</li>
+<li><code>-serial file:</code> 让虚拟外设的输出落到宿主机文件，实测一个字节不丢；</li>
+<li>semihosting 是开发捷径，UART 是带得走的能力。</li>
+</ul>
+<p>printf 只能看结果，看不到过程。下一篇上<strong>真正的调试器</strong>：GDB 连上 QEMU 的 gdb server，在 <code>uart_putc</code> 设断点看参数、用硬件观察点盯着 UART 寄存器被写——程序在几纳秒里干了什么，从此逐帧可见。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://www.qemu.org/docs/master/system/arm/mps2.html">QEMU mps2 板型文档</a></li>
+<li><a target="_blank" rel="noopener" href="https://developer.arm.com/documentation/">CMSDK APB UART（ARM CMSDK 技术参考手册）</a></li>
+<li>本系列上一篇：<a href="/2026/12/02/mcu-08-qemu-boot/">零硬件真跑 QEMU</a></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Cortex-M/" class="print-no-link">#Cortex-M</a>
+      
+        <a href="/tags/QEMU/" class="print-no-link">#QEMU</a>
+      
+        <a href="/tags/UART/" class="print-no-link">#UART</a>
+      
+        <a href="/tags/%E5%A4%96%E8%AE%BE/" class="print-no-link">#外设</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/02/mcu-10-gdb/" title="嵌入式学习笔记（十）：GDB 远程调试">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">嵌入式学习笔记（十）：GDB 远程调试</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/02/mcu-08-qemu-boot/" title="嵌入式学习笔记（八）：零硬件真跑 QEMU">
+                        <span class="hidden-mobile">嵌入式学习笔记（八）：零硬件真跑 QEMU</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

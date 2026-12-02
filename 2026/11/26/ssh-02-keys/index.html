@@ -25,7 +25,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://lu-six-star.github.io/images/ssh-02-cover.png">
 <meta property="article:published_time" content="2026-11-26T08:00:00.000Z">
-<meta property="article:modified_time" content="2026-11-26T09:10:17.859Z">
+<meta property="article:modified_time" content="2026-12-02T03:14:42.197Z">
 <meta property="article:author" content="Chris">
 <meta property="article:tag" content="SSH">
 <meta property="article:tag" content="OpenSSH">
@@ -283,7 +283,7 @@
 <tbody><tr>
 <td>1</td>
 <td>一次 ssh 登录到底发生了什么（握手 &#x2F; 认证 &#x2F; 第一个命令）</td>
-<td><a href="/ssh-01-handshake/">已发布</a></td>
+<td><a href="/2026/11/26/ssh-01-handshake/">已发布</a></td>
 </tr>
 <tr>
 <td>2</td>
@@ -293,17 +293,17 @@
 <tr>
 <td>3</td>
 <td>ssh config：别名、多主机与跳板机</td>
-<td><a href="/ssh-03-config/">已发布</a></td>
+<td><a href="/2026/11/26/ssh-03-config/">已发布</a></td>
 </tr>
 <tr>
 <td>4</td>
 <td>端口转发：-L &#x2F; -R &#x2F; -D 到底转发的是什么</td>
-<td><a href="/ssh-04-forwarding/">已发布</a></td>
+<td><a href="/2026/11/26/ssh-04-forwarding/">已发布</a></td>
 </tr>
 <tr>
 <td>5</td>
 <td>登录故障排查清单：从 -vvv 日志定位问题</td>
-<td><a href="/ssh-05-troubleshooting/">已发布</a></td>
+<td><a href="/2026/11/26/ssh-05-troubleshooting/">已发布</a></td>
 </tr>
 </tbody></table>
 <h2 id="一、痛点：免密登录之后的三道新问题"><a href="#一、痛点：免密登录之后的三道新问题" class="headerlink" title="一、痛点：免密登录之后的三道新问题"></a>一、痛点：免密登录之后的三道新问题</h2><p>上一篇结束时，服务端的 <code>authorized_keys</code> 里躺着一行公钥，客户端 <code>ssh -i key chris@host</code> 就能直接进去，不输密码。看起来”免密”已经完成了，但实际部署时会立刻遇到三个问题：</p>

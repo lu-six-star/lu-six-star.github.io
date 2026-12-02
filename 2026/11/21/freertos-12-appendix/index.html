@@ -25,11 +25,11 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://lu-six-star.github.io/images/freertos-12-cover.png">
 <meta property="article:published_time" content="2026-11-21T12:00:00.000Z">
-<meta property="article:modified_time" content="2026-11-26T09:10:17.847Z">
+<meta property="article:modified_time" content="2026-12-02T03:14:42.184Z">
 <meta property="article:author" content="Chris">
 <meta property="article:tag" content="FreeRTOS">
-<meta property="article:tag" content="RTOS">
 <meta property="article:tag" content="嵌入式">
+<meta property="article:tag" content="RTOS">
 <meta property="article:tag" content="C语言">
 <meta property="article:tag" content="代码">
 <meta name="twitter:card" content="summary_large_image">
@@ -273,20 +273,20 @@
 <span id="more"></span>
 
 <h2 id="系列目录"><a href="#系列目录" class="headerlink" title="系列目录"></a>系列目录</h2><ol>
-<li><a href="/2026/11/25/freertos-01-introduction/">初识 FreeRTOS：从裸机到多任务</a></li>
-<li><a href="/2026/11/26/freertos-02-setup/">在 Windows 上跑起 FreeRTOS：环境搭建与第一个任务</a></li>
-<li><a href="/2026/11/26/freertos-03-task-management/">任务管理：状态机、优先级与空闲任务</a></li>
-<li><a href="/2026/11/26/freertos-04-scheduler/">调度器与时间管理：tick 心跳与周期任务的正确写法</a></li>
-<li><a href="/2026/11/26/freertos-05-queue/">队列：任务间通信的第一选择</a></li>
-<li><a href="/2026/11/26/freertos-06-interrupts/">中断管理：FromISR 与延迟中断处理</a></li>
-<li><a href="/2026/11/26/freertos-07-semaphores/">信号量与互斥量：同步的艺术</a></li>
-<li><a href="/2026/11/26/freertos-08-events-notifications/">事件组与任务通知：更轻量的同步方式</a></li>
-<li><a href="/2026/11/26/freertos-09-timers/">软件定时器：让回调按时到达</a></li>
-<li><a href="/2026/11/26/freertos-10-memory/">内存管理：heap_1 ~ heap_5 五种方案怎么选</a></li>
-<li><a href="/2026/11/26/freertos-11-project/">综合实战：多任务传感器采集系统</a></li>
+<li><a href="/2026/11/18/freertos-01-introduction/">初识 FreeRTOS：从裸机到多任务</a></li>
+<li><a href="/2026/11/18/freertos-02-setup/">在 Windows 上跑起 FreeRTOS：环境搭建与第一个任务</a></li>
+<li><a href="/2026/11/18/freertos-03-task-management/">任务管理：状态机、优先级与空闲任务</a></li>
+<li><a href="/2026/11/19/freertos-04-scheduler/">调度器与时间管理：tick 心跳与周期任务的正确写法</a></li>
+<li><a href="/2026/11/19/freertos-05-queue/">队列：任务间通信的第一选择</a></li>
+<li><a href="/2026/11/19/freertos-06-interrupts/">中断管理：FromISR 与延迟中断处理</a></li>
+<li><a href="/2026/11/20/freertos-07-semaphores/">信号量与互斥量：同步的艺术</a></li>
+<li><a href="/2026/11/20/freertos-08-events-notifications/">事件组与任务通知：更轻量的同步方式</a></li>
+<li><a href="/2026/11/20/freertos-09-timers/">软件定时器：让回调按时到达</a></li>
+<li><a href="/2026/11/21/freertos-10-memory/">内存管理：heap_1 ~ heap_5 五种方案怎么选</a></li>
+<li><a href="/2026/11/21/freertos-11-project/">综合实战：多任务传感器采集系统</a></li>
 <li><strong>附录：全部实验代码与复现指南（本篇）</strong></li>
 </ol>
-<h2 id="一、工程结构与复现方法"><a href="#一、工程结构与复现方法" class="headerlink" title="一、工程结构与复现方法"></a>一、工程结构与复现方法</h2><p>目录结构（<a href="/2026/11/26/freertos-02-setup/">第 2 篇</a>建立）：</p>
+<h2 id="一、工程结构与复现方法"><a href="#一、工程结构与复现方法" class="headerlink" title="一、工程结构与复现方法"></a>一、工程结构与复现方法</h2><p>目录结构（<a href="/2026/11/18/freertos-02-setup/">第 2 篇</a>建立）：</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">freertos-lab/<br>├── FreeRTOS-Kernel/        # git clone --depth 1 https://github.com/FreeRTOS/FreeRTOS-Kernel.git<br>└── demo01/<br>    ├── FreeRTOSConfig.h    # 全部实验共用（第二节有全文）<br>    └── main_*.c            # 15 个实验程序，各自独立编译<br></code></pre></td></tr></table></figure>
 
 <p><strong>编译命令模板</strong>（在 <code>demo01</code> 目录执行，把 <code>main_e9.c</code> &#x2F; <code>demo_e9</code> 换成对应编号即可）：</p>
@@ -431,9 +431,9 @@
       
         <a href="/tags/FreeRTOS/" class="print-no-link">#FreeRTOS</a>
       
-        <a href="/tags/RTOS/" class="print-no-link">#RTOS</a>
-      
         <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" class="print-no-link">#嵌入式</a>
+      
+        <a href="/tags/RTOS/" class="print-no-link">#RTOS</a>
       
         <a href="/tags/C%E8%AF%AD%E8%A8%80/" class="print-no-link">#C语言</a>
       

@@ -1,0 +1,765 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="上一篇我们拿到了芯片地图：外设就是总线地址空间里的”内存”。这一篇往 CPU 内部看一眼——调试器里一闪而过的 R0&#x2F;R1&#x2F;R2 是什么？函数调用时参数到底走寄存器还是走栈？裸机和 RTOS 任务凭什么能各用各的栈？ 这些问题的答案在 16 个寄存器和两种运行模式里。继续用真编译 + 真反汇编说话：同一份代码 -O0 和 -O2 各编译一版，对照着看，调用约定会自己浮出水面。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="嵌入式学习笔记（二）：寄存器组与双堆栈">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/02/mcu-02-registers/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="上一篇我们拿到了芯片地图：外设就是总线地址空间里的”内存”。这一篇往 CPU 内部看一眼——调试器里一闪而过的 R0&#x2F;R1&#x2F;R2 是什么？函数调用时参数到底走寄存器还是走栈？裸机和 RTOS 任务凭什么能各用各的栈？ 这些问题的答案在 16 个寄存器和两种运行模式里。继续用真编译 + 真反汇编说话：同一份代码 -O0 和 -O2 各编译一版，对照着看，调用约定会自己浮出水面。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/mcu-02-cover.png">
+<meta property="article:published_time" content="2026-12-02T02:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-02T03:14:42.094Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="Cortex-M">
+<meta property="article:tag" content="ARM">
+<meta property="article:tag" content="嵌入式">
+<meta property="article:tag" content="汇编">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/mcu-02-cover.png">
+  
+  
+  
+  <title>嵌入式学习笔记（二）：寄存器组与双堆栈 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/mcu-02-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="嵌入式学习笔记（二）：寄存器组与双堆栈"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-02 10:00" pubdate>
+          2026年12月2日 上午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          3.6k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          31 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">嵌入式学习笔记（二）：寄存器组与双堆栈</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>上一篇我们拿到了芯片地图：外设就是总线地址空间里的”内存”。这一篇往 CPU 内部看一眼——调试器里一闪而过的 R0&#x2F;R1&#x2F;R2 是什么？函数调用时参数到底走寄存器还是走栈？裸机和 RTOS 任务凭什么能各用各的栈？</p>
+<p>这些问题的答案在 16 个寄存器和两种运行模式里。继续用真编译 + 真反汇编说话：同一份代码 <code>-O0</code> 和 <code>-O2</code> 各编译一版，对照着看，调用约定会自己浮出水面。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="这个系列会写什么"><a href="#这个系列会写什么" class="headerlink" title="这个系列会写什么"></a>这个系列会写什么</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>一颗芯片里到底有什么：MCU 内部地图</td>
+<td><a href="/2026/12/02/mcu-01-chip-map/">已发布</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>寄存器组与运行模式：R0-R15、双堆栈与两个世界</td>
+<td><strong>本篇</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td>4GB 内存地图：为什么外设也是”内存”，以及位带魔法</td>
+<td><a href="/2026/12/02/mcu-03-memory-map/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>启动流程：从上电到 main，逐条指令拆给你看</td>
+<td><a href="/2026/12/02/mcu-04-boot/">已发布</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>NVIC：中断怎么排队、怎么抢占、怎么嵌套</td>
+<td><a href="/2026/12/02/mcu-05-nvic/">已发布</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td>时钟树与 SysTick：CPU 的心跳从哪来</td>
+<td><a href="/2026/12/02/mcu-06-clock-systick/">已发布</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>附录：mcu-lab 全部实验代码与反汇编日志</td>
+<td><a href="/2026/12/02/mcu-07-appendix/">已发布</a></td>
+</tr>
+<tr>
+<td>8</td>
+<td>零硬件真跑 QEMU：虚拟芯片上电</td>
+<td><a href="/2026/12/02/mcu-08-qemu-boot/">已发布</a></td>
+</tr>
+<tr>
+<td>9</td>
+<td>UART 输出全链路：寄存器直写，不靠捷径</td>
+<td><a href="/2026/12/02/mcu-09-uart/">已发布</a></td>
+</tr>
+<tr>
+<td>10</td>
+<td>GDB 远程调试：断点、单步与观察点</td>
+<td><a href="/2026/12/02/mcu-10-gdb/">已发布</a></td>
+</tr>
+<tr>
+<td>11</td>
+<td>单步看启动流程：给纸面分析补运行证据</td>
+<td><a href="/2026/12/02/mcu-11-boot-step/">已发布</a></td>
+</tr>
+<tr>
+<td>12</td>
+<td>附录：QEMU 实验包与复现步骤</td>
+<td><a href="/2026/12/02/mcu-12-appendix/">已发布</a></td>
+</tr>
+</tbody></table>
+<h2 id="一、”参数存在哪”这个问题，编译器最清楚"><a href="#一、”参数存在哪”这个问题，编译器最清楚" class="headerlink" title="一、”参数存在哪”这个问题，编译器最清楚"></a>一、”参数存在哪”这个问题，编译器最清楚</h2><p>写 C 的时候我们只关心变量名，从不关心它存在哪。但当你按下调试器的”反汇编”按钮，或者在 Keil&#x2F;IAR 里看着 Watch 窗口一闪而过的 R0&#x2F;R1&#x2F;R2，问题就来了：</p>
+<ul>
+<li>函数调用时，参数是压栈了，还是放在某个寄存器里？</li>
+<li>为什么中断返回要动 LR？</li>
+<li>裸机和 RTOS 任务，凭什么能各用各的栈？</li>
+</ul>
+<p>这些问题的答案都在 <strong>CPU 寄存器组</strong> 和 <strong>两种运行模式</strong> 里。本篇继续用真编译 + 真反汇编来回答，实验源码在 <a href="file:///C:/Users/Chris/Desktop/AI_Work/博客/mcu-lab/exp02_registers/regs.c">mcu-lab&#x2F;exp02_registers&#x2F;regs.c</a>，编译命令与上一篇相同，额外加一版 <code>-O2</code> 做对照。</p>
+<h2 id="二、原理：16-个寄存器-2-个世界"><a href="#二、原理：16-个寄存器-2-个世界" class="headerlink" title="二、原理：16 个寄存器 + 2 个世界"></a>二、原理：16 个寄存器 + 2 个世界</h2><p><img src="/images/mcu-02-registers.png" srcset="/img/loading.gif" lazyload alt="寄存器组与运行模式"></p>
+<h3 id="2-1-寄存器组"><a href="#2-1-寄存器组" class="headerlink" title="2.1 寄存器组"></a>2.1 寄存器组</h3><table>
+<thead>
+<tr>
+<th>寄存器</th>
+<th>用途</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>R0~R12</td>
+<td>通用</td>
+<td>前 4 个有特殊使命（见下）</td>
+</tr>
+<tr>
+<td><strong>R13 &#x3D; SP</strong></td>
+<td>栈指针</td>
+<td><strong>两个物理影子</strong>：MSP &#x2F; PSP</td>
+</tr>
+<tr>
+<td><strong>R14 &#x3D; LR</strong></td>
+<td>返回地址</td>
+<td>异常时存 EXC_RETURN 魔数</td>
+</tr>
+<tr>
+<td>R15 &#x3D; PC</td>
+<td>程序计数器</td>
+<td>读它 &#x3D; 拿当前指令地址</td>
+</tr>
+<tr>
+<td><strong>xPSR</strong></td>
+<td>状态寄存器</td>
+<td>N&#x2F;Z&#x2F;C&#x2F;V 标志 + IPSR（当前异常号）</td>
+</tr>
+</tbody></table>
+<h3 id="2-2-两种运行模式"><a href="#2-2-两种运行模式" class="headerlink" title="2.2 两种运行模式"></a>2.2 两种运行模式</h3><p>Cortex-M 把代码分成两个世界：</p>
+<ul>
+<li><strong>Thread 模式</strong>：main 和普通任务住这里。用 MSP 还是 PSP 由 <code>CONTROL[1]</code> 位决定——裸机默认 MSP；FreeRTOS 启动调度器后给每个任务配 PSP，任务栈互不干扰。</li>
+<li><strong>Handler 模式</strong>：所有中断&#x2F;异常服务程序住这里，<strong>永远用 MSP</strong>。这是 RTOS 内核代码能”站在更高处”的硬件基础——你的任务再怎么捣乱，中断处理用的栈它碰不到。</li>
+</ul>
+<p>两个世界之间的切换是<strong>硬件自动</strong>的：异常发生 → 进 Handler；异常返回（<code>bx lr</code> 且 LR 是魔数）→ 回 Thread。你在中断里看到的 LR 不是普通返回地址，而是 <code>0xFFFFFFF1</code>~&#96;0xFFFFFFFD&#96; 这类 EXC_RETURN 魔数，告诉硬件”这不是普通函数返回，请恢复现场”。</p>
+<h2 id="三、实测：反汇编里找证据"><a href="#三、实测：反汇编里找证据" class="headerlink" title="三、实测：反汇编里找证据"></a>三、实测：反汇编里找证据</h2><h3 id="实测-1：AAPCS-调用约定——参数真的走-R0-R3"><a href="#实测-1：AAPCS-调用约定——参数真的走-R0-R3" class="headerlink" title="实测 1：AAPCS 调用约定——参数真的走 R0~R3"></a>实测 1：AAPCS 调用约定——参数真的走 R0~R3</h3><p>写三个函数（<code>regs.c</code>）：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-type">int</span> <span class="hljs-title function_">add3</span><span class="hljs-params">(<span class="hljs-type">int</span> a, <span class="hljs-type">int</span> b, <span class="hljs-type">int</span> c)</span>  &#123; <span class="hljs-keyword">return</span> a + b + c; &#125;<br><span class="hljs-type">int</span> <span class="hljs-title function_">square</span><span class="hljs-params">(<span class="hljs-type">int</span> x)</span>              &#123; <span class="hljs-keyword">return</span> x * x; &#125;<br><span class="hljs-type">int64_t</span> <span class="hljs-title function_">add64</span><span class="hljs-params">(<span class="hljs-type">int64_t</span> a, <span class="hljs-type">int64_t</span> b)</span> &#123; <span class="hljs-keyword">return</span> a + b; &#125;  <span class="hljs-comment">/* 64 位 */</span><br></code></pre></td></tr></table></figure>
+
+<p><code>-O0</code> 下 <code>add3</code> 的反汇编（日志 <code>results/02-registers-disasm.txt</code>）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs text">08000000 &lt;add3&gt;:<br>  8000000: b480      push  &#123;r7&#125;          ; 保存帧指针<br>  8000002: b085      sub   sp, #20       ; 开 20 字节栈帧<br>  8000006: 60f8      str   r0, [r7, #12] ; ← 参数 a 从 r0 搬进栈<br>  8000008: 60b9      str   r1, [r7, #8]  ; ← 参数 b 从 r1 搬进栈<br>  800000a: 607a      str   r2, [r7, #4]  ; ← 参数 c 从 r2 搬进栈<br>  8000016: 4618      mov   r0, r3        ; ← 返回值放回 r0<br>  800001c: bc80      pop   &#123;r7&#125;<br>  800001e: 4770      bx    lr            ; ← 跳回 LR 指的地址<br></code></pre></td></tr></table></figure>
+
+<p>证据链完整：**a→r0、b→r1、c→r2，返回值→r0，返回靠 <code>bx lr</code>**。这就是 AAPCS（ARM 过程调用标准）。</p>
+<p><code>-O2</code> 下同一个函数被剥光了（日志 <code>results/02-registers-O2-disasm.txt</code>）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">08000000 &lt;add3&gt;:<br>  8000000: 4408      add   r0, r1<br>  8000002: 4410      add   r0, r2<br>  8000004: 4770      bx    lr<br></code></pre></td></tr></table></figure>
+
+<p>三条指令完事——-O0 的搬进出栈全是调试友好，寄存器本身快得很。</p>
+<h3 id="实测-2：64-位参数占一对寄存器"><a href="#实测-2：64-位参数占一对寄存器" class="headerlink" title="实测 2：64 位参数占一对寄存器"></a>实测 2：64 位参数占一对寄存器</h3><p><code>add64</code> 的 -O2 版只有两条指令：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">08000010 &lt;add64&gt;:<br>  8000010: 1880        adds  r0, r0, r2    ; 低 32 位相加，影响进位<br>  8000012: eb41 0103   adc.w r1, r1, r3    ; 高 32 位带上进位<br></code></pre></td></tr></table></figure>
+
+<ul>
+<li><code>a</code> 占 r0（低）+r1（高），<code>b</code> 占 r2+r3，返回值占 r0+r1；</li>
+<li><code>adds</code>&#x2F;<code>adc</code> 组合就是 64 位加法在 32 位机器上的标准姿势——和你在数据结构系列里写的”用进位位做双字加法”是同一件事。</li>
+</ul>
+<h3 id="实测-3：双堆栈与中断开关的真实指令"><a href="#实测-3：双堆栈与中断开关的真实指令" class="headerlink" title="实测 3：双堆栈与中断开关的真实指令"></a>实测 3：双堆栈与中断开关的真实指令</h3><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-type">uint32_t</span> <span class="hljs-title function_">get_msp</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>  &#123; <span class="hljs-type">uint32_t</span> v; __asm <span class="hljs-title function_">volatile</span> <span class="hljs-params">(<span class="hljs-string">&quot;mrs %0, msp&quot;</span> : <span class="hljs-string">&quot;=r&quot;</span>(v))</span>; <span class="hljs-keyword">return</span> v; &#125;<br><span class="hljs-type">void</span> <span class="hljs-title function_">set_psp</span><span class="hljs-params">(<span class="hljs-type">uint32_t</span> v)</span>&#123; __asm <span class="hljs-title function_">volatile</span> <span class="hljs-params">(<span class="hljs-string">&quot;msr psp, %0&quot;</span> :: <span class="hljs-string">&quot;r&quot;</span>(v))</span>; &#125;<br><span class="hljs-type">void</span> <span class="hljs-title function_">irq_disable</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>  &#123; __asm <span class="hljs-title function_">volatile</span> <span class="hljs-params">(<span class="hljs-string">&quot;cpsid i&quot;</span>)</span>; &#125;<br></code></pre></td></tr></table></figure>
+
+<p>反汇编（-O2 版）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text">0800002c &lt;get_msp&gt;:<br>  800002c: f3ef 8008   mrs   r0, MSP     ; 读 MSP → r0<br>08000034 &lt;set_psp&gt;:<br>  8000034: f380 8809   msr   PSP, r0     ; 写 r0 → PSP<br>0800003c &lt;irq_disable&gt;:<br>  800003c: b672        cpsid i           ; 关全局中断（PRIMASK=1）<br>08000040 &lt;irq_enable&gt;:<br>  8000040: b662        cpsie i           ; 开全局中断<br></code></pre></td></tr></table></figure>
+
+<p><code>mrs/msr</code> 这两条指令就是软件摸到”内核寄存器”的唯一通道——MSP&#x2F;PSP&#x2F;PRIMASK 这些都不是普通内存，只能走专用指令。FreeRTOS 的 <code>portDISABLE_INTERRUPTS()</code> 宏展开后就是 <code>cpsid i</code>。</p>
+<h2 id="四、踩坑记录"><a href="#四、踩坑记录" class="headerlink" title="四、踩坑记录"></a>四、踩坑记录</h2><ol>
+<li><strong>64 位&#x2F;浮点参数挤不进 R0~R3 时会走栈</strong>，但注意：<strong>超过 4 个参数</strong>也从第 5 个开始压栈。给中断服务函数传参是没意义的——它们不按调用约定被调用。</li>
+<li><strong><code>bx lr</code> 前忘了恢复 LR &#x3D; 返回乱跳</strong>。如果函数体用了 r4~r11，必须先 push。看 -O0 反汇编里 <code>push &#123;r7, lr&#125;</code> &#x2F; <code>pop &#123;r7, pc&#125;</code> 的配对，lr 被 pop 进 pc，一气呵成。</li>
+<li><strong>在中断里读 LR 要小心</strong>：值是 EXC_RETURN 魔数（0xFFFFFFFx），不是返回地址。想拿真正的返回地址得去栈里翻。</li>
+<li><strong>PSP 切换的时机</strong>：FreeRTOS 是在 PendSV 异常里做的（那是它选异常优先级最低的原因），不是在任务函数里——这个问题留到和 FreeRTOS 系列联动时细说。</li>
+</ol>
+<h2 id="五、小结-下一篇预告"><a href="#五、小结-下一篇预告" class="headerlink" title="五、小结 + 下一篇预告"></a>五、小结 + 下一篇预告</h2><ul>
+<li>参数走 R0~R3、返回值走 R0、64 位占一对——AAPCS 在反汇编里肉眼可见；</li>
+<li>Thread&#x2F;Handler 两个模式、MSP&#x2F;PSP 两个栈，是 RTOS 硬件隔离的根基；</li>
+<li><code>mrs/msr</code> 是访问内核寄存器的唯一入口，<code>cpsid i</code> 就是关中断本尊。</li>
+</ul>
+<p>下一篇我们离开 CPU 内部，看整个芯片<strong>4GB 的地址空间怎么分</strong>：为什么 Flash 在 0x08000000、外设在 0x40000000，以及那个能把”改一个位”压缩成一条访存指令的<strong>位带机制</strong>——别错过 0x42210194 这个地址的推导过程。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://developer.arm.com/documentation/100166/latest/Programmers-Model">ARM Cortex-M4 Processor TRM —— Programmers’ Model</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/ARM-software/abi-aa">AAPCS（ARM Architecture Procedure Call Standard）</a></li>
+<li>本系列上一篇：<a href="/2026/12/02/mcu-01-chip-map/">一颗芯片里到底有什么</a></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Cortex-M/" class="print-no-link">#Cortex-M</a>
+      
+        <a href="/tags/ARM/" class="print-no-link">#ARM</a>
+      
+        <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" class="print-no-link">#嵌入式</a>
+      
+        <a href="/tags/%E6%B1%87%E7%BC%96/" class="print-no-link">#汇编</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/02/mcu-03-memory-map/" title="嵌入式学习笔记（三）：4GB 内存地图与位带">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">嵌入式学习笔记（三）：4GB 内存地图与位带</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/02/mcu-01-chip-map/" title="嵌入式学习笔记（一）：一颗芯片里到底有什么">
+                        <span class="hidden-mobile">嵌入式学习笔记（一）：一颗芯片里到底有什么</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

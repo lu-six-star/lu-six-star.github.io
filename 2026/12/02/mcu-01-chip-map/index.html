@@ -1,0 +1,796 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="这是「嵌入式学习笔记」系列的开篇。这一篇解决所有嵌入式教程都默认你已经懂的问题：点灯代码里的 0x4001080C 到底是什么、为什么往一个”内存地址”写 1，板子上的灯就亮了——答案藏在芯片内部的四个区域：内核、总线、外设、存储。 本系列不开真机（硬件还在路上），但所有代码都用 arm-none-eabi-gcc 真实编译、objdump 真实反汇编。文章里贴的每一条汇编、每一个地址，都是编译">
+<meta property="og:type" content="article">
+<meta property="og:title" content="嵌入式学习笔记（一）：一颗芯片里到底有什么">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/02/mcu-01-chip-map/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="这是「嵌入式学习笔记」系列的开篇。这一篇解决所有嵌入式教程都默认你已经懂的问题：点灯代码里的 0x4001080C 到底是什么、为什么往一个”内存地址”写 1，板子上的灯就亮了——答案藏在芯片内部的四个区域：内核、总线、外设、存储。 本系列不开真机（硬件还在路上），但所有代码都用 arm-none-eabi-gcc 真实编译、objdump 真实反汇编。文章里贴的每一条汇编、每一个地址，都是编译">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/mcu-01-cover.png">
+<meta property="article:published_time" content="2026-12-02T01:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-02T03:14:42.090Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="Cortex-M">
+<meta property="article:tag" content="ARM">
+<meta property="article:tag" content="嵌入式">
+<meta property="article:tag" content="MCU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/mcu-01-cover.png">
+  
+  
+  
+  <title>嵌入式学习笔记（一）：一颗芯片里到底有什么 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/mcu-01-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="嵌入式学习笔记（一）：一颗芯片里到底有什么"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-02 09:00" pubdate>
+          2026年12月2日 上午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          4.1k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          34 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">嵌入式学习笔记（一）：一颗芯片里到底有什么</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>这是「嵌入式学习笔记」系列的开篇。这一篇解决所有嵌入式教程都默认你已经懂的问题：点灯代码里的 <code>0x4001080C</code> 到底是什么、为什么往一个”内存地址”写 1，板子上的灯就亮了——答案藏在芯片内部的四个区域：内核、总线、外设、存储。</p>
+<p>本系列不开真机（硬件还在路上），但所有代码都用 arm-none-eabi-gcc 真实编译、objdump 真实反汇编。文章里贴的每一条汇编、每一个地址，都是编译器当场吐出来的，日志全部留档、可以逐条复现。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="这个系列会写什么"><a href="#这个系列会写什么" class="headerlink" title="这个系列会写什么"></a>这个系列会写什么</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>一颗芯片里到底有什么：MCU 内部地图</td>
+<td><strong>本篇</strong></td>
+</tr>
+<tr>
+<td>2</td>
+<td>寄存器组与运行模式：R0-R15、双堆栈与两个世界</td>
+<td><a href="/2026/12/02/mcu-02-registers/">已发布</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>4GB 内存地图：为什么外设也是”内存”，以及位带魔法</td>
+<td><a href="/2026/12/02/mcu-03-memory-map/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>启动流程：从上电到 main，逐条指令拆给你看</td>
+<td><a href="/2026/12/02/mcu-04-boot/">已发布</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>NVIC：中断怎么排队、怎么抢占、怎么嵌套</td>
+<td><a href="/2026/12/02/mcu-05-nvic/">已发布</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td>时钟树与 SysTick：CPU 的心跳从哪来</td>
+<td><a href="/2026/12/02/mcu-06-clock-systick/">已发布</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>附录：mcu-lab 全部实验代码与反汇编日志</td>
+<td><a href="/2026/12/02/mcu-07-appendix/">已发布</a></td>
+</tr>
+<tr>
+<td>8</td>
+<td>零硬件真跑 QEMU：虚拟芯片上电</td>
+<td><a href="/2026/12/02/mcu-08-qemu-boot/">已发布</a></td>
+</tr>
+<tr>
+<td>9</td>
+<td>UART 输出全链路：寄存器直写，不靠捷径</td>
+<td><a href="/2026/12/02/mcu-09-uart/">已发布</a></td>
+</tr>
+<tr>
+<td>10</td>
+<td>GDB 远程调试：断点、单步与观察点</td>
+<td><a href="/2026/12/02/mcu-10-gdb/">已发布</a></td>
+</tr>
+<tr>
+<td>11</td>
+<td>单步看启动流程：给纸面分析补运行证据</td>
+<td><a href="/2026/12/02/mcu-11-boot-step/">已发布</a></td>
+</tr>
+<tr>
+<td>12</td>
+<td>附录：QEMU 实验包与复现步骤</td>
+<td><a href="/2026/12/02/mcu-12-appendix/">已发布</a></td>
+</tr>
+</tbody></table>
+<h2 id="一、为什么点灯代码里全是”魔法数字”"><a href="#一、为什么点灯代码里全是”魔法数字”" class="headerlink" title="一、为什么点灯代码里全是”魔法数字”"></a>一、为什么点灯代码里全是”魔法数字”</h2><p>嵌入式入门第一课往往是从点灯开始的，几乎所有教程都会甩给你这么一行：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs c">*(<span class="hljs-keyword">volatile</span> <span class="hljs-type">uint32_t</span> *)<span class="hljs-number">0x4001080C</span> |= (<span class="hljs-number">1u</span> &lt;&lt; <span class="hljs-number">5</span>);   <span class="hljs-comment">/* 点亮 GPIOA 的 5 号脚 */</span><br></code></pre></td></tr></table></figure>
+
+<p><code>0x4001080C</code> 是哪来的？为什么往一个”内存地址”写 1，板子上的灯就亮了？说实话，我当年就是被这句话劝退过一次——它同时押上了内存映射、总线、寄存器三个概念，却一个都没讲。</p>
+<p>这个系列要做的，就是把 Cortex-M 这层”黑盒”拆开。第一篇先回答最大的问题：<strong>一颗 MCU 芯片里面到底有什么？</strong></p>
+<p>本系列不开真机（硬件还在路上），但<strong>所有代码都会用 arm-none-eabi-gcc 真实编译、用 objdump 真实反汇编</strong>，文章里贴的每一条汇编、每一个地址，都是编译器当场吐出来的，日志留档在 <a href="file:///C:/Users/Chris/Desktop/AI_Work/博客/mcu-lab/results">mcu-lab&#x2F;results</a>。工具链版本：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">arm-none-eabi-gcc 15.2.1 20251203 (Arm GNU Toolchain 15.2.Rel1)<br>GNU objdump 2.45.1<br></code></pre></td></tr></table></figure>
+
+<h2 id="二、芯片内部地图：内核、总线、外设、存储"><a href="#二、芯片内部地图：内核、总线、外设、存储" class="headerlink" title="二、芯片内部地图：内核、总线、外设、存储"></a>二、芯片内部地图：内核、总线、外设、存储</h2><p><img src="/images/mcu-01-chip-map.png" srcset="/img/loading.gif" lazyload alt="MCU 内部地图"></p>
+<p>一颗典型的 Cortex-M4 MCU（如 STM32F4 系）拆开是四块东西：</p>
+<table>
+<thead>
+<tr>
+<th>部件</th>
+<th>干什么</th>
+<th>关键事实</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Cortex-M4 内核</strong></td>
+<td>取指、译码、算数逻辑，外加 NVIC&#x2F;SysTick&#x2F;MPU 这些”内核私货”</td>
+<td>ARM 只设计这部分</td>
+</tr>
+<tr>
+<td><strong>总线矩阵</strong></td>
+<td>内核访问一切资源的高速公路</td>
+<td>AHB 高速干道 + APB1&#x2F;APB2 支路</td>
+</tr>
+<tr>
+<td><strong>片上外设</strong></td>
+<td>GPIO、USART、定时器、ADC、DMA……</td>
+<td>每个外设 &#x3D; 一块寄存器组</td>
+</tr>
+<tr>
+<td><strong>存储器</strong></td>
+<td>Flash 存代码（掉电不丢）+ SRAM 存变量（掉电即失）</td>
+<td>Flash 0x08000000 起，SRAM 0x20000000 起</td>
+</tr>
+</tbody></table>
+<p>关键认知在这里：<strong>内核只管算数和逻辑，它想碰任何外设，都必须经过总线矩阵</strong>。而”外设”在总线眼里就是一段地址空间里的内存——所以：</p>
+<blockquote>
+<p>往 0x4001080C 写 1，本质是一次普通的内存写操作；只不过总线把这笔流量路由到了 GPIOA 外设，GPIOA 看到 bit5 为 1，就把引脚拉高，灯亮了。</p>
+</blockquote>
+<p>“魔法数字”根本不魔法，它就是<strong>外设寄存器的总线地址</strong>。这些地址由芯片厂商在数据手册里逐个登记，ARM 架构手册则规定了大的分区（这个我们在第三篇细说）。</p>
+<h2 id="三、动手实验：编译一个最小的”芯片程序”"><a href="#三、动手实验：编译一个最小的”芯片程序”" class="headerlink" title="三、动手实验：编译一个最小的”芯片程序”"></a>三、动手实验：编译一个最小的”芯片程序”</h2><p>空谈无益，直接编译一个最小的 Cortex-M 程序——没有 main 之前的 libc，没有操作系统，只有向量表 + 复位处理代码。完整源码见 <a href="file:///C:/Users/Chris/Desktop/AI_Work/博客/mcu-lab/exp01_hello/mcu_min.c">mcu-lab&#x2F;exp01_hello&#x2F;mcu_min.c</a>：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">/* 链接脚本导出的符号（都是地址） */</span><br><span class="hljs-keyword">extern</span> <span class="hljs-type">uint32_t</span> _estack;<br><span class="hljs-keyword">extern</span> <span class="hljs-type">uint32_t</span> _sdata, _edata, _sbss, _ebss, _sidata;<br><br><span class="hljs-type">void</span> <span class="hljs-title function_">Reset_Handler</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span><br>&#123;<br>    <span class="hljs-type">uint32_t</span> *src = &amp;_sidata, *dst = &amp;_sdata;<br>    <span class="hljs-keyword">while</span> (dst &lt; &amp;_edata) *dst++ = *src++;   <span class="hljs-comment">/* 拷贝 .data */</span><br>    dst = &amp;_sbss;<br>    <span class="hljs-keyword">while</span> (dst &lt; &amp;_ebss)  *dst++ = <span class="hljs-number">0</span>;        <span class="hljs-comment">/* 清零 .bss */</span><br>    (<span class="hljs-type">void</span>)main();<br>    <span class="hljs-keyword">while</span> (<span class="hljs-number">1</span>) ;<br>&#125;<br><br><span class="hljs-comment">/* 向量表：第 0 项是初始栈顶，第 1 项是复位入口 */</span><br>__attribute__((section(<span class="hljs-string">&quot;.isr_vector&quot;</span>), used))<br><span class="hljs-type">const</span> <span class="hljs-type">void</span> *vector_table[<span class="hljs-number">16</span> + <span class="hljs-number">4</span>] = &#123;<br>    (<span class="hljs-type">void</span> *)&amp;_estack,   <span class="hljs-comment">/* [0] 初始 MSP */</span><br>    Reset_Handler,      <span class="hljs-comment">/* [1] Reset */</span><br>    Default_Handler,    <span class="hljs-comment">/* [2] NMI */</span><br>    Default_Handler,    <span class="hljs-comment">/* [3] HardFault */</span><br>    <span class="hljs-comment">/* ……其余内核异常 + 外设中断 */</span><br>&#125;;<br><br><span class="hljs-type">uint32_t</span> g_init = <span class="hljs-number">0x20261201</span>;   <span class="hljs-comment">/* 有初值 → .data */</span><br><span class="hljs-type">uint32_t</span> g_zero;                <span class="hljs-comment">/* 无初值 → .bss */</span><br></code></pre></td></tr></table></figure>
+
+<p>编译命令（<code>-nostdlib</code> 表示不带 C 标准库启动文件，全程自己动手）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs bash">arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -O0 -ffreestanding -nostdlib -g \<br>    -T link.ld mcu_min.c -o mcu_min.elf<br></code></pre></td></tr></table></figure>
+
+<p><code>link.ld</code> 告诉链接器：Flash 从 0x08000000 开始放代码，SRAM 从 0x20000000 开始放变量。这是 STM32 风格的典型布局。</p>
+<h3 id="实测-1：四个段各在哪"><a href="#实测-1：四个段各在哪" class="headerlink" title="实测 1：四个段各在哪"></a>实测 1：四个段各在哪</h3><p><code>arm-none-eabi-size -A mcu_min.elf</code> 的输出（日志 <code>results/01-hello-size.txt</code>）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">section           size        addr<br>.isr_vector         80   134217728<br>.text              116   134217808<br>.data               20   536870912<br>.bss                 4   536870932<br></code></pre></td></tr></table></figure>
+
+<p>十进制看着眼晕，换算成十六进制就是一张芯片地图：</p>
+<table>
+<thead>
+<tr>
+<th>段</th>
+<th>起始地址</th>
+<th>大小</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>.isr_vector</code></td>
+<td><strong>0x08000000</strong></td>
+<td>80 字节</td>
+<td>向量表（20 项 × 4 字节）</td>
+</tr>
+<tr>
+<td><code>.text</code></td>
+<td>0x08000050</td>
+<td>116 字节</td>
+<td>代码</td>
+</tr>
+<tr>
+<td><code>.data</code></td>
+<td><strong>0x20000000</strong></td>
+<td>20 字节</td>
+<td>有初值的全局变量（在 SRAM！）</td>
+</tr>
+<tr>
+<td><code>.bss</code></td>
+<td>0x20000014</td>
+<td>4 字节</td>
+<td>无初值的全局变量</td>
+</tr>
+</tbody></table>
+<p><code>objdump -h</code> 给出了更微妙的细节：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">Idx Name          Size      VMA       LMA<br>  2 .data         00000014  20000000  080000c4<br></code></pre></td></tr></table></figure>
+
+<p><code>.data</code> 有<strong>两个地址</strong>：VMA（运行地址，0x20000000，SRAM）和 LMA（加载地址，0x080000C4，Flash）。初值明明存在 Flash 里，变量却声明在 SRAM——这中间的”搬家”就是启动代码干的，第四篇会逐条指令拆它。</p>
+<h3 id="实测-2：向量表里的两个数决定了芯片上电干什么"><a href="#实测-2：向量表里的两个数决定了芯片上电干什么" class="headerlink" title="实测 2：向量表里的两个数决定了芯片上电干什么"></a>实测 2：向量表里的两个数决定了芯片上电干什么</h3><p><code>objdump -s -j .isr_vector mcu_min.elf</code> 直接吐出向量表前 16 字节的十六进制（日志 <code>results/01-hello-vectors-hex.txt</code>）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">8000000 00000220 51000008 a9000008 a9000008<br></code></pre></td></tr></table></figure>
+
+<p>Cortex-M 是小端存储，反过来读：</p>
+<ul>
+<li>第 1 个字 <code>0x22000000</code> → <strong>初始 SP</strong>，正好是 SRAM 顶端（0x20000000 + 128K），硬件上电第一件事就是把它装进 SP 寄存器；</li>
+<li>第 2 个字 <code>0x08000051</code> → <strong>Reset_Handler 地址</strong>（0x08000050 + 1）。末尾那个 1 不是”地址错了”，而是 <strong>Thumb 位</strong>：Cortex-M 只跑 Thumb 指令，跳转地址必须带 1 来声明这一点。</li>
+</ul>
+<p>也就是说，芯片上电后的头两条动作，全写在这 16 个字节里——<strong>一个程序能不能”活过来”，看的就是这个表</strong>。</p>
+<h2 id="四、踩坑记录"><a href="#四、踩坑记录" class="headerlink" title="四、踩坑记录"></a>四、踩坑记录</h2><ol>
+<li>**<code>ld.exe: warning: has a LOAD segment with RWX permissions</code>**——链接器抱怨可读可写可执行段混在一起。裸机小程序无所谓，真实工程会把 <code>.data</code> 单独放进 RW 段来消掉它。</li>
+<li>**实验 2~6 的 elf 里没有 <code>Reset_Handler</code>**，链接器报 <code>cannot find entry symbol; defaulting to 08000000</code>——因为那几个实验只为了反汇编某几个函数，没放向量表。看反汇编时以函数入口为准，忽略这个警告。</li>
+<li><strong><code>-mthumb</code> 不能省</strong>——Cortex-M 不支持 ARM 指令集，忘了它直接编译失败。</li>
+<li>**地址写错一位就”蓝屏”**——0x4001080C 和 0x40010808 差一个字，灯就不亮。查数据手册永远是第一步。</li>
+</ol>
+<h2 id="五、小结-下一篇预告"><a href="#五、小结-下一篇预告" class="headerlink" title="五、小结 + 下一篇预告"></a>五、小结 + 下一篇预告</h2><ul>
+<li>一颗 MCU &#x3D; 内核 + 总线 + 外设 + 存储，外设就是总线地址空间里的”内存”；</li>
+<li>最小程序的四段布局（<code>.isr_vector</code> &#x2F; <code>.text</code> &#x2F; <code>.data</code> &#x2F; <code>.bss</code>）实测展开；</li>
+<li>上电后的命运由向量表前两个字决定：初始 SP（0x22000000）和 Reset_Handler（0x08000051，Thumb 位）。</li>
+</ul>
+<p>下一篇我们盯着这颗”心脏”本身看：<strong>R0<del>R15 每个寄存器干什么用，为什么函数传参永远走 R0</del>R3，MSP 和 PSP 双堆栈又是怎么回事</strong>——全部用 -O0 和 -O2 的真实反汇编对照来证明。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://developer.arm.com/documentation/100166/latest">ARM Cortex-M4 Processor Technical Reference Manual</a></li>
+<li><a target="_blank" rel="noopener" href="https://developer.arm.com/documentation/ddi0409/latest">ARMv7-M Architecture Reference Manual</a></li>
+<li><a target="_blank" rel="noopener" href="https://developer.arm.com/downloads/-/gnu-rm">Arm GNU Toolchain 15.2.Rel1 文档</a></li>
+<li>STM32F4 数据手册（内存布局以厂商手册为准）</li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Cortex-M/" class="print-no-link">#Cortex-M</a>
+      
+        <a href="/tags/ARM/" class="print-no-link">#ARM</a>
+      
+        <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" class="print-no-link">#嵌入式</a>
+      
+        <a href="/tags/MCU/" class="print-no-link">#MCU</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/02/mcu-02-registers/" title="嵌入式学习笔记（二）：寄存器组与双堆栈">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">嵌入式学习笔记（二）：寄存器组与双堆栈</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/11/26/ssh-05-troubleshooting/" title="SSH 学习笔记（五）：登录故障排查清单，从 -vvv 日志一眼定位">
+                        <span class="hidden-mobile">SSH 学习笔记（五）：登录故障排查清单，从 -vvv 日志一眼定位</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

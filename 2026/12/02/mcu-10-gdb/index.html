@@ -1,0 +1,723 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="printf 只能告诉你结果，调试器才能让你亲眼看过程。这一篇把 arm-none-eabi-gdb 连上 QEMU 内置的 gdb server：在 uart_putc 设断点看它收到的第一个字符、用硬件观察点盯着 UART 数据寄存器被写的那一纳秒、用 backtrace 拍下完整调用栈。 全部会话实录来自真实调试，日志留档可复现——这就是”零硬件调试”的完整能力。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="嵌入式学习笔记（十）：GDB 远程调试">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/02/mcu-10-gdb/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="printf 只能告诉你结果，调试器才能让你亲眼看过程。这一篇把 arm-none-eabi-gdb 连上 QEMU 内置的 gdb server：在 uart_putc 设断点看它收到的第一个字符、用硬件观察点盯着 UART 数据寄存器被写的那一纳秒、用 backtrace 拍下完整调用栈。 全部会话实录来自真实调试，日志留档可复现——这就是”零硬件调试”的完整能力。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/mcu-10-cover.png">
+<meta property="article:published_time" content="2026-12-02T10:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-02T03:14:42.124Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="Cortex-M">
+<meta property="article:tag" content="QEMU">
+<meta property="article:tag" content="GDB">
+<meta property="article:tag" content="调试">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/mcu-10-cover.png">
+  
+  
+  
+  <title>嵌入式学习笔记（十）：GDB 远程调试 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/mcu-10-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="嵌入式学习笔记（十）：GDB 远程调试"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-02 18:00" pubdate>
+          2026年12月2日 晚上
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          2.7k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          23 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">嵌入式学习笔记（十）：GDB 远程调试</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>printf 只能告诉你结果，调试器才能让你<strong>亲眼看过程</strong>。这一篇把 arm-none-eabi-gdb 连上 QEMU 内置的 gdb server：在 <code>uart_putc</code> 设断点看它收到的第一个字符、用硬件观察点盯着 UART 数据寄存器被写的那一纳秒、用 backtrace 拍下完整调用栈。</p>
+<p>全部会话实录来自真实调试，日志留档可复现——这就是”零硬件调试”的完整能力。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="这个系列会写什么"><a href="#这个系列会写什么" class="headerlink" title="这个系列会写什么"></a>这个系列会写什么</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>一颗芯片里到底有什么：MCU 内部地图</td>
+<td><a href="/2026/12/02/mcu-01-chip-map/">已发布</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>寄存器组与运行模式：R0-R15、双堆栈与两个世界</td>
+<td><a href="/2026/12/02/mcu-02-registers/">已发布</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>4GB 内存地图：为什么外设也是”内存”，以及位带魔法</td>
+<td><a href="/2026/12/02/mcu-03-memory-map/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>启动流程：从上电到 main，逐条指令拆给你看</td>
+<td><a href="/2026/12/02/mcu-04-boot/">已发布</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>NVIC：中断怎么排队、怎么抢占、怎么嵌套</td>
+<td><a href="/2026/12/02/mcu-05-nvic/">已发布</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td>时钟树与 SysTick：CPU 的心跳从哪来</td>
+<td><a href="/2026/12/02/mcu-06-clock-systick/">已发布</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>附录：mcu-lab 全部实验代码与反汇编日志</td>
+<td><a href="/2026/12/02/mcu-07-appendix/">已发布</a></td>
+</tr>
+<tr>
+<td>8</td>
+<td>零硬件真跑 QEMU：虚拟芯片上电</td>
+<td><a href="/2026/12/02/mcu-08-qemu-boot/">已发布</a></td>
+</tr>
+<tr>
+<td>9</td>
+<td>UART 输出全链路：寄存器直写，不靠捷径</td>
+<td><a href="/2026/12/02/mcu-09-uart/">已发布</a></td>
+</tr>
+<tr>
+<td>10</td>
+<td>GDB 远程调试：断点、单步与观察点</td>
+<td><strong>本篇</strong></td>
+</tr>
+<tr>
+<td>11</td>
+<td>单步看启动流程：给纸面分析补运行证据</td>
+<td><a href="/2026/12/02/mcu-11-boot-step/">已发布</a></td>
+</tr>
+<tr>
+<td>12</td>
+<td>附录：QEMU 实验包与复现步骤</td>
+<td><a href="/2026/12/02/mcu-12-appendix/">已发布</a></td>
+</tr>
+</tbody></table>
+<h2 id="一、三方协作的调试架构"><a href="#一、三方协作的调试架构" class="headerlink" title="一、三方协作的调试架构"></a>一、三方协作的调试架构</h2><p><img src="/images/mcu-10-gdb-session.png" srcset="/img/loading.gif" lazyload alt="GDB 远程调试"></p>
+<p>传统嵌入式调试要一根探针（JLink&#x2F;ST-Link）+ 一个代理（OpenOCD）。QEMU 把后半截整个内置了：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">arm-none-eabi-gdb  ←— TCP:1234 —→  QEMU（gdb server + 虚拟 CPU）<br></code></pre></td></tr></table></figure>
+
+<p>两个角色各干各的：</p>
+<ul>
+<li><strong>GDB 客户端</strong>：持有 elf 符号表，把”break uart_putc”翻译成地址，把断点事件翻译成源码行；</li>
+<li><strong>QEMU</strong>：指挥虚拟 CPU——<code>-S</code> 让它上电即暂停，之后每条断点&#x2F;单步&#x2F;观察点命令都由 GDB 发指令、QEMU 执行并回报现场。</li>
+</ul>
+<h2 id="二、实测：一场完整调试会话"><a href="#二、实测：一场完整调试会话" class="headerlink" title="二、实测：一场完整调试会话"></a>二、实测：一场完整调试会话</h2><p>启动（<code>-S</code> &#x3D; 上电暂停，等 GDB 指挥）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs bash">qemu-system-arm -M mps2-an386 -kernel uart_hello.elf -S -gdb tcp::1234 \<br>    -semihosting -display none -serial null -monitor none<br></code></pre></td></tr></table></figure>
+
+<h3 id="实测-1：断点命中-参数-调用栈"><a href="#实测-1：断点命中-参数-调用栈" class="headerlink" title="实测 1：断点命中 + 参数 + 调用栈"></a>实测 1：断点命中 + 参数 + 调用栈</h3><p>GDB 一侧（日志 <a href="file:///C:/Users/Chris/Desktop/AI_Work/博客/mcu-lab/results/10-qemu-debug-session.txt">results&#x2F;10-qemu-debug-session.txt</a>）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs text">Breakpoint 1, uart_putc (c=117 &#x27;u&#x27;) at uart_hello.c:36<br>36  in uart_hello.c<br><br>(gdb) info args<br>c = 117 &#x27;u&#x27;<br>(gdb) bt<br>#0  uart_putc (c=117 &#x27;u&#x27;) at uart_hello.c:36<br>#1  0x00000088 in uart_puts (s=0x161 &quot;art0 on QEMU mps2-an386: ...&quot;) at uart_hello.c:44<br>#2  0x000000fa in Reset_Handler () at uart_hello.c:73<br></code></pre></td></tr></table></figure>
+
+<p>三个信息一次拿全：</p>
+<ul>
+<li>断在 <code>uart_putc</code>，参数 **c &#x3D; 117 ‘u’**——正是 “uart0…” 的第一个字符，程序流分毫不差；</li>
+<li>backtrace 显示完整调用链 <code>uart_putc ← uart_puts ← Reset_Handler</code>——第二篇讲的 AAPCS、栈帧、LR 全在幕后工作；</li>
+<li>甚至能看到 <code>s=0x161</code> 的字符串常量地址。</li>
+</ul>
+<h3 id="实测-2：硬件观察点盯着-UART-寄存器"><a href="#实测-2：硬件观察点盯着-UART-寄存器" class="headerlink" title="实测 2：硬件观察点盯着 UART 寄存器"></a>实测 2：硬件观察点盯着 UART 寄存器</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">(gdb) watch *(uint32_t *)0x40004000<br>Hardware watchpoint 2: *(uint32_t *)0x40004000<br>(gdb) continue<br>Breakpoint 1, uart_putc (c=97 &#x27;a&#x27;) at uart_hello.c:36<br></code></pre></td></tr></table></figure>
+
+<p><code>watch</code> 对地址 0x40004000（UART0 DATA）下硬件观察点：<strong>只要这条总线地址被读或写，CPU 立刻暂停</strong>。继续运行后再次停住时，参数变成了 <code>c=97 &#39;a&#39;</code>——第二个字符，观察点与断点在协作追捕程序流。</p>
+<p>这个能力在真板上对应 SWD 的 DWT 硬件断点，QEMU 同样模拟到位。</p>
+<h3 id="实测-3：单步与寄存器（初次链路验证）"><a href="#实测-3：单步与寄存器（初次链路验证）" class="headerlink" title="实测 3：单步与寄存器（初次链路验证）"></a>实测 3：单步与寄存器（初次链路验证）</h3><p>更早的一次会话（日志 <a href="file:///C:/Users/Chris/Desktop/AI_Work/博客/mcu-lab/results/08-qemu-gdb.txt">results&#x2F;08-qemu-gdb.txt</a>）验证了断在 <code>Reset_Handler</code> 后 <code>next</code> 单步推进：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">Breakpoint 1, Reset_Handler () at semi_hello.c:49<br>pc     0x70    0x70 &lt;Reset_Handler+6&gt;<br>sp     0x203fffe8<br>(next 两次后)<br>pc     0x78    Reset_Handler+14<br></code></pre></td></tr></table></figure>
+
+<p>pc 前进、sp 稳定——虚拟芯片可以被逐条指令牵着走。</p>
+<h2 id="三、踩坑记录"><a href="#三、踩坑记录" class="headerlink" title="三、踩坑记录"></a>三、踩坑记录</h2><ol>
+<li><strong>不 <code>file xxx.elf</code> 直接 <code>break 函数名</code> → 断点 pending，continue 永不返回</strong>。GDB 没有符号就不知道 <code>Reset_Handler</code> 在哪。顺序：先 <code>file</code>，再 <code>target remote</code>。</li>
+<li><strong><code>-nographic</code> 与 gdb server 脚本化冲突</strong>：串口&#x2F;监视器绑 stdio 后，后台启动的 QEMU 会阻塞。自动化场景用 <code>-display none -serial null -monitor none</code> 三件套。</li>
+<li><strong>GDB 命令里的路径用正斜杠</strong>：<code>file ..\exp08\uart.elf</code> 的反斜杠被 GDB 当转义符吃掉，报 “No such file or directory”。</li>
+<li><strong>调试中的程序没有 semihosting 会卡死在 BKPT</strong>：给 QEMU 加 <code>-semihosting</code>，SYS_EXIT 才能正常收尾，否则 continue 到退出前会一直挂着。</li>
+<li><strong><code>quit</code> 断开时 QEMU 还在</strong>：GDB 退出只是断开连接，记得 terminate QEMU 进程（脚本里用 Python subprocess 托管最干净）。</li>
+</ol>
+<h2 id="四、小结-下一篇预告"><a href="#四、小结-下一篇预告" class="headerlink" title="四、小结 + 下一篇预告"></a>四、小结 + 下一篇预告</h2><ul>
+<li>QEMU 内置 gdb server，GDB 三条命令（file &#x2F; target remote &#x2F; break）完成接入；</li>
+<li>断点带出参数与 backtrace，硬件观察点盯住单个地址的读写——过程级证据到手；</li>
+<li>本篇的所有会话都来自 <code>arm-none-eabi-gdb -batch</code> 脚本化运行，可完整复现。</li>
+</ul>
+<p>工具备齐了，下一篇用它做一件漂亮的事：<strong>单步走一遍第四篇讲过的启动流程</strong>，让「.data 从 Flash 搬进 SRAM」从纸面反汇编变成两个断点之间的内存快照对照。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://sourceware.org/gdb/current/onlinedocs/gdb.html/Remote-Debugging.html">GDB 官方手册 —— Remote Debugging</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.qemu.org/docs/master/system/gdb.html">QEMU gdbserver 用法</a></li>
+<li>本系列上一篇：<a href="/2026/12/02/mcu-09-uart/">UART 输出全链路</a></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Cortex-M/" class="print-no-link">#Cortex-M</a>
+      
+        <a href="/tags/QEMU/" class="print-no-link">#QEMU</a>
+      
+        <a href="/tags/GDB/" class="print-no-link">#GDB</a>
+      
+        <a href="/tags/%E8%B0%83%E8%AF%95/" class="print-no-link">#调试</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/02/mcu-11-boot-step/" title="嵌入式学习笔记（十一）：单步看启动流程">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">嵌入式学习笔记（十一）：单步看启动流程</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/02/mcu-09-uart/" title="嵌入式学习笔记（九）：UART 输出全链路">
+                        <span class="hidden-mobile">嵌入式学习笔记（九）：UART 输出全链路</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

@@ -1,0 +1,723 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="外设一按门铃，CPU 是怎么在几纳秒内放下手头工作、跳去服务程序、回来还像没事人一样的？答案的核心是 NVIC——Cortex-M 内核里那个嵌在私有外设总线上的中断控制器，门牌号全球统一：使能寄存器 ISER 在 0xE000E100，优先级表 IPR 在 0xE000E400，向量表偏移在 0xE000ED08。 本篇继续反汇编实证：NVIC_ISER0 &#x3D; 1 &lt;&lt; n 反汇编">
+<meta property="og:type" content="article">
+<meta property="og:title" content="嵌入式学习笔记（五）：NVIC 中断的排队与抢占">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/02/mcu-05-nvic/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="外设一按门铃，CPU 是怎么在几纳秒内放下手头工作、跳去服务程序、回来还像没事人一样的？答案的核心是 NVIC——Cortex-M 内核里那个嵌在私有外设总线上的中断控制器，门牌号全球统一：使能寄存器 ISER 在 0xE000E100，优先级表 IPR 在 0xE000E400，向量表偏移在 0xE000ED08。 本篇继续反汇编实证：NVIC_ISER0 &#x3D; 1 &lt;&lt; n 反汇编">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/mcu-05-cover.png">
+<meta property="article:published_time" content="2026-12-02T05:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-02T03:14:42.105Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="Cortex-M">
+<meta property="article:tag" content="ARM">
+<meta property="article:tag" content="中断">
+<meta property="article:tag" content="NVIC">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/mcu-05-cover.png">
+  
+  
+  
+  <title>嵌入式学习笔记（五）：NVIC 中断的排队与抢占 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/mcu-05-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="嵌入式学习笔记（五）：NVIC 中断的排队与抢占"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-02 13:00" pubdate>
+          2026年12月2日 下午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          3.4k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          29 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">嵌入式学习笔记（五）：NVIC 中断的排队与抢占</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>外设一按门铃，CPU 是怎么在几纳秒内放下手头工作、跳去服务程序、回来还像没事人一样的？答案的核心是 NVIC——Cortex-M 内核里那个嵌在私有外设总线上的中断控制器，门牌号全球统一：使能寄存器 ISER 在 <code>0xE000E100</code>，优先级表 IPR 在 <code>0xE000E400</code>，向量表偏移在 <code>0xE000ED08</code>。</p>
+<p>本篇继续反汇编实证：<code>NVIC_ISER0 = 1 &lt;&lt; n</code> 反汇编出来长什么样、优先级写入为什么是单字节指令、以及硬件自动压栈 8 个字怎么做到 12 周期响应。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="这个系列会写什么"><a href="#这个系列会写什么" class="headerlink" title="这个系列会写什么"></a>这个系列会写什么</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>一颗芯片里到底有什么：MCU 内部地图</td>
+<td><a href="/2026/12/02/mcu-01-chip-map/">已发布</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>寄存器组与运行模式：R0-R15、双堆栈与两个世界</td>
+<td><a href="/2026/12/02/mcu-02-registers/">已发布</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>4GB 内存地图：为什么外设也是”内存”，以及位带魔法</td>
+<td><a href="/2026/12/02/mcu-03-memory-map/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>启动流程：从上电到 main，逐条指令拆给你看</td>
+<td><a href="/2026/12/02/mcu-04-boot/">已发布</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>NVIC：中断怎么排队、怎么抢占、怎么嵌套</td>
+<td><strong>本篇</strong></td>
+</tr>
+<tr>
+<td>6</td>
+<td>时钟树与 SysTick：CPU 的心跳从哪来</td>
+<td><a href="/2026/12/02/mcu-06-clock-systick/">已发布</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>附录：mcu-lab 全部实验代码与反汇编日志</td>
+<td><a href="/2026/12/02/mcu-07-appendix/">已发布</a></td>
+</tr>
+<tr>
+<td>8</td>
+<td>零硬件真跑 QEMU：虚拟芯片上电</td>
+<td><a href="/2026/12/02/mcu-08-qemu-boot/">已发布</a></td>
+</tr>
+<tr>
+<td>9</td>
+<td>UART 输出全链路：寄存器直写，不靠捷径</td>
+<td><a href="/2026/12/02/mcu-09-uart/">已发布</a></td>
+</tr>
+<tr>
+<td>10</td>
+<td>GDB 远程调试：断点、单步与观察点</td>
+<td><a href="/2026/12/02/mcu-10-gdb/">已发布</a></td>
+</tr>
+<tr>
+<td>11</td>
+<td>单步看启动流程：给纸面分析补运行证据</td>
+<td><a href="/2026/12/02/mcu-11-boot-step/">已发布</a></td>
+</tr>
+<tr>
+<td>12</td>
+<td>附录：QEMU 实验包与复现步骤</td>
+<td><a href="/2026/12/02/mcu-12-appendix/">已发布</a></td>
+</tr>
+</tbody></table>
+<h2 id="一、被中断打断的那一瞬，CPU-到底干了什么"><a href="#一、被中断打断的那一瞬，CPU-到底干了什么" class="headerlink" title="一、被中断打断的那一瞬，CPU 到底干了什么"></a>一、被中断打断的那一瞬，CPU 到底干了什么</h2><p>FreeRTOS 系列里我们说过”中断里不能随便调用非 FromISR 的 API”，数据结构系列里说过”读改写会被中断打断”。但中断本身一直是黑盒：外设一按门铃，CPU 是怎么<strong>在几纳秒内</strong>放下手头工作、跳去服务程序、回来还像没事人一样的？</p>
+<p>答案的核心是 NVIC——Cortex-M 内核里那个嵌在私有外设总线上的中断控制器。它有固定的门牌号：使能寄存器 ISER 在 <strong>0xE000E100</strong>，优先级表 IPR 在 <strong>0xE000E400</strong>，向量表偏移在 <strong>0xE000ED08</strong>。本篇继续反汇编实证，源码在 <a href="file:///C:/Users/Chris/Desktop/AI_Work/博客/mcu-lab/exp05_nvic/nvic.c">mcu-lab&#x2F;exp05_nvic&#x2F;nvic.c</a>。</p>
+<h2 id="二、原理：排队规则与压栈动作"><a href="#二、原理：排队规则与压栈动作" class="headerlink" title="二、原理：排队规则与压栈动作"></a>二、原理：排队规则与压栈动作</h2><p><img src="/images/mcu-05-nvic.png" srcset="/img/loading.gif" lazyload alt="NVIC 中断嵌套"></p>
+<h3 id="2-1-优先级的两层语义"><a href="#2-1-优先级的两层语义" class="headerlink" title="2.1 优先级的两层语义"></a>2.1 优先级的两层语义</h3><p>每个 IRQ 一个优先级字节（IPR），STM32 常配只实现高 4 位：</p>
+<ul>
+<li><strong>抢占优先级（高 4 位）</strong>：决定”能不能打断”。数字小的随时打断数字大的，这就是<strong>嵌套</strong>；</li>
+<li><strong>子优先级（低 4 位）</strong>：抢占级相同时决定”谁先被受理”，但<strong>不打断</strong>——同级的 ISR 之间永远串行。</li>
+</ul>
+<p>写入时 <code>(prio &lt;&lt; 4)</code> 就是这个布局：<code>nvic_set_priority(irq, 5)</code> 实际落进 IPR 的值是 <code>0x50</code>。</p>
+<h3 id="2-2-硬件压栈：为什么响应那么快"><a href="#2-2-硬件压栈：为什么响应那么快" class="headerlink" title="2.2 硬件压栈：为什么响应那么快"></a>2.2 硬件压栈：为什么响应那么快</h3><p>异常被受理时，硬件<strong>自动</strong>把 8 个字压进当前栈：R0-R3、R12、LR、PC、xPSR。这 8 个寄存器是 AAPCS 的”调用者保存”集——ISR 直接写成普通 C 函数就能安全返回，编译器不用做任何特殊处理。这就是 Cortex-M 中断延迟低至 12 周期的原因之一。</p>
+<p>返回时 ISR 里的 LR 是 EXC_RETURN 魔数（0xFFFFFFFx），<code>bx lr</code> 让硬件识别”这是异常返回”，自动出栈恢复——第二篇埋的这个坑在这里补上了。</p>
+<h2 id="三、实测：NVIC-操作的反汇编形态"><a href="#三、实测：NVIC-操作的反汇编形态" class="headerlink" title="三、实测：NVIC 操作的反汇编形态"></a>三、实测：NVIC 操作的反汇编形态</h2><h3 id="实测-1：使能一个中断-写一个位图寄存器"><a href="#实测-1：使能一个中断-写一个位图寄存器" class="headerlink" title="实测 1：使能一个中断 &#x3D; 写一个位图寄存器"></a>实测 1：使能一个中断 &#x3D; 写一个位图寄存器</h3><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-type">void</span> <span class="hljs-title function_">nvic_enable_irq</span><span class="hljs-params">(<span class="hljs-type">int32_t</span> irq)</span><br>&#123;<br>    NVIC_ISER0 = <span class="hljs-number">1u</span> &lt;&lt; (irq &amp; <span class="hljs-number">31u</span>);   <span class="hljs-comment">/* ISER0: 0xE000E100，管 IRQ0~31 */</span><br>&#125;<br></code></pre></td></tr></table></figure>
+
+<p>反汇编（日志 <code>results/05-nvic-disasm.txt</code>）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">0800008: 687b       ldr   r3, [r7, #4]      ; 取 irq<br>080000a: f003 031f  and.w r3, r3, #31       ; &amp;31 防越界<br>0800012: fa01 f303  lsl.w r3, r1, r3        ; 1 &lt;&lt; irq<br>0800016: 6013       str   r3, [r2, #0]      ; 写 0xE000E100<br>0800024: e000e100   .word 0xe000e100        ; ← 寄存器地址在字面量池<br></code></pre></td></tr></table></figure>
+
+<p>注意 ISER 是”写 1 使能”寄存器：<code>NVIC_ISER0 = 1 &lt;&lt; n</code> 只影响第 n 位，其他位保持不变——这是 NVIC 位图寄存器的设计约定，省了读改写。</p>
+<h3 id="实测-2：优先级写入是-strb（单字节！）"><a href="#实测-2：优先级写入是-strb（单字节！）" class="headerlink" title="实测 2：优先级写入是 strb（单字节！）"></a>实测 2：优先级写入是 strb（单字节！）</h3><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-type">void</span> <span class="hljs-title function_">nvic_set_priority</span><span class="hljs-params">(<span class="hljs-type">int32_t</span> irq, <span class="hljs-type">uint8_t</span> prio)</span><br>&#123;<br>    NVIC_IPR[irq] = (<span class="hljs-type">uint8_t</span>)(prio &lt;&lt; <span class="hljs-number">4</span>);<br>&#125;<br></code></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">0800086: f103 4360  add.w r3, r3, #0xe0000000<br>080008a: f503 4364  add.w r3, r3, #0xe400   ; 拼出 0xE000E400 + irq<br>0800090: 0112       lsls  r2, r2, #4        ; prio &lt;&lt; 4<br>0800094: 701a       strb  r2, [r3, #0]      ; ★ 单字节写<br></code></pre></td></tr></table></figure>
+
+<p>0xE000E400 这个地址被拆成两条加法拼出来（大立即数放不进一条 add.w）；**<code>strb</code>（store byte）说明 IPR 表每项真的只有 1 字节**——256 个中断 × 1 字节 &#x3D; 0x400 大小的优先级表。</p>
+<h3 id="实测-3：重定位向量表-全局开关中断"><a href="#实测-3：重定位向量表-全局开关中断" class="headerlink" title="实测 3：重定位向量表 + 全局开关中断"></a>实测 3：重定位向量表 + 全局开关中断</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">080000a8: 6013       str   r3, [r2, #0]    ; SCB_VTOR(0xE000ED08) = addr<br>080000bc: b672       cpsid i               ; 关全局中断<br>080000cc: b662       cpsie i               ; 开全局中断<br></code></pre></td></tr></table></figure>
+
+<p>VTOR 写入让你把向量表搬到 SRAM（IAP&#x2F;Bootloader 升级固件的标准操作）；<code>cpsid i</code> 则是临界区保护的最粗粒度手段。</p>
+<h3 id="实测-4（纸面推演）：嵌套时序"><a href="#实测-4（纸面推演）：嵌套时序" class="headerlink" title="实测 4（纸面推演）：嵌套时序"></a>实测 4（纸面推演）：嵌套时序</h3><p>结合第二篇的模式切换，一次完整嵌套是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">main 运行(Thread/MSP)<br>  → IRQ10(抢占5) 到达，硬件压栈 8 字，进 Handler      ← 约 12 周期<br>    → IRQ5(抢占2) 到达，2 &lt; 5 允许抢占，再压栈 8 字<br>      → IRQ5 ISR 执行完，EXC_RETURN 出栈<br>    → IRQ10 ISR 恢复执行<br>  → IRQ10 完成，EXC_RETURN 出栈<br>→ main 恢复<br></code></pre></td></tr></table></figure>
+
+<p>时间敏感的 ISR 里 <code>cpsid i</code> 是双刃剑：挡住的是所有抢占，包括更高优先级的——所以 FreeRTOS 给它包了一层”基地址掩码”（BASEPRI），只屏蔽低于某个级别的中断，这是 <code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code> 的由来。</p>
+<h2 id="四、踩坑记录"><a href="#四、踩坑记录" class="headerlink" title="四、踩坑记录"></a>四、踩坑记录</h2><ol>
+<li><strong>优先级数值方向反了</strong>——NVIC 数字越小优先级越高，跟很多人直觉（”5 比 2 大所以更优先”）相反。写 <code>nvic_set_priority(irq, 0)</code> 是把该中断抬到最高，不是最低。</li>
+<li><strong>ISER 写 0 无效</strong>——想关中断必须写 ICER（0xE000E180），往 ISER 写 0 什么都不会发生。位图寄存器”写 1 生效”的语义别搞混。</li>
+<li><strong>子优先级 ≠ 同级抢占</strong>——配了子优先级只是排队顺序，ISR 之间依然不能互相打断。想打断请调抢占位。</li>
+<li><strong>ISR 里调用非 FromISR 的 FreeRTOS API</strong>——优先级高于 <code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code> 的中断会触发 configASSERT。根源：这些中断抢占了内核正在操作的临界区。</li>
+<li><strong>printf 在 ISR 里卡死</strong>——串口输出要等发送完成，ISR 里阻塞等待 &#x3D; 中断里等中断。ISR 原则：快进快出，把活儿丢给任务（FreeRTOS 系列第 6 篇详述过）。</li>
+</ol>
+<h2 id="五、小结-下一篇预告"><a href="#五、小结-下一篇预告" class="headerlink" title="五、小结 + 下一篇预告"></a>五、小结 + 下一篇预告</h2><ul>
+<li>NVIC 的三个关键地址实测入反汇编：ISER@0xE000E100（写 1 使能位图）、IPR@0xE000E400（每 IRQ 1 字节，strb 写入）、VTOR@0xE000ED08；</li>
+<li>抢占&#x2F;子优先级两层语义：只有抢占级能打断，<code>prio &lt;&lt; 4</code> 是位段布局；</li>
+<li>硬件自动压栈 8 个字 + EXC_RETURN 返回，是 12 周期低延迟与”C 函数当 ISR”的底气。</li>
+</ul>
+<p>下一篇讲<strong>心跳</strong>：SysTick 那个 24 位递减计数器怎么给 RTOS 提供 1ms 节拍，以及时钟树把 8MHz 晶振翻成 72MHz 的路——你会看到编译器把”除以 1000”优化成一条乘法加一次移位的神奇操作。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://developer.arm.com/documentation/100166/latest/Nested-Vectored-Interrupt-Controller">ARM Cortex-M4 TRM —— Nested Vectored Interrupt Controller</a></li>
+<li><a target="_blank" rel="noopener" href="https://developer.arm.com/documentation/ddi0409/latest">ARMv7-M ARM —— Exception Model</a></li>
+<li>本系列上一篇：<a href="/2026/12/02/mcu-04-boot/">启动流程</a></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Cortex-M/" class="print-no-link">#Cortex-M</a>
+      
+        <a href="/tags/ARM/" class="print-no-link">#ARM</a>
+      
+        <a href="/tags/%E4%B8%AD%E6%96%AD/" class="print-no-link">#中断</a>
+      
+        <a href="/tags/NVIC/" class="print-no-link">#NVIC</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/02/mcu-06-clock-systick/" title="嵌入式学习笔记（六）：时钟树与 SysTick 心跳">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">嵌入式学习笔记（六）：时钟树与 SysTick 心跳</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/02/mcu-04-boot/" title="嵌入式学习笔记（四）：启动流程，从上电到 main">
+                        <span class="hidden-mobile">嵌入式学习笔记（四）：启动流程，从上电到 main</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

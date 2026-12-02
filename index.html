@@ -210,23 +210,23 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/ssh-05-troubleshooting/" target="_self">
-          <img src="/images/ssh-05-cover.png" srcset="/img/loading.gif" lazyload alt="SSH 学习笔记（五）：登录故障排查清单，从 -vvv 日志一眼定位">
+        <a href="/2026/12/02/mcu-12-appendix/" target="_self">
+          <img src="/images/mcu-12-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（十二）：附录，QEMU 实验包">
         </a>
       </div>
     
     <article class="col-12 col-md-8 mx-auto index-info">
       <h2 class="index-header">
         
-        <a href="/2026/11/26/ssh-05-troubleshooting/" target="_self">
-          SSH 学习笔记（五）：登录故障排查清单，从 -vvv 日志一眼定位
+        <a href="/2026/12/02/mcu-12-appendix/" target="_self">
+          嵌入式学习笔记（十二）：附录，QEMU 实验包
         </a>
       </h2>
 
       
-      <a class="index-excerpt " href="/2026/11/26/ssh-05-troubleshooting/" target="_self">
+      <a class="index-excerpt " href="/2026/12/02/mcu-12-appendix/" target="_self">
         <div>
-          这是系列收尾。前四篇把登录的每一层都跑了一遍，也踩了一串真实的坑：私钥被拒收、主机密钥对不上、公钥不在白名单、config 优先级写错、跳板连不上、转发建不起来。它们在终端里的长相高度相似——一句 Permission denied，或者一段 Connection timed out——但根因完全不同，修法也完全不同。 这一篇把这些故障按 -vvv 日志的阶段重新整理成一张可逐条对照的清单：看到
+          这是 QEMU 小系列的收尾。四篇把”零硬件”的证据链搭完了：上电真跑（八）、外设输出（九）、调试器（十）、启动流程复盘（十一）。 本篇把实验包摊开：四个实验的源码、自动化脚本、全部日志的索引，以及”十分钟复现”的步骤——你只需要 arm-none-eabi-gcc 和 QEMU，不需要任何硬件。
         </div>
       </a>
 
@@ -234,8 +234,8 @@
         
           <div class="post-meta mr-3">
             <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 16:45" pubdate>
-              2026-11-26
+            <time datetime="2026-12-02 20:00" pubdate>
+              2026-12-02
             </time>
           </div>
         
@@ -250,7 +250,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/SSH-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">SSH 学习笔记</a>
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
   
   
 
@@ -265,13 +265,13 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/SSH/">#SSH</a>
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
-              <a href="/tags/OpenSSH/">#OpenSSH</a>
+              <a href="/tags/ARM/">#ARM</a>
             
-              <a href="/tags/%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5/">#故障排查</a>
+              <a href="/tags/%E5%B7%A5%E5%85%B7%E9%93%BE/">#工具链</a>
             
-              <a href="/tags/%E6%97%A5%E5%BF%97/">#日志</a>
+              <a href="/tags/QEMU/">#QEMU</a>
             
           </div>
         
@@ -283,23 +283,23 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/ssh-04-forwarding/" target="_self">
-          <img src="/images/ssh-04-cover.png" srcset="/img/loading.gif" lazyload alt="SSH 学习笔记（四）：端口转发，-L / -R / -D 到底转发的是什么">
+        <a href="/2026/12/02/mcu-11-boot-step/" target="_self">
+          <img src="/images/mcu-11-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（十一）：单步看启动流程">
         </a>
       </div>
     
     <article class="col-12 col-md-8 mx-auto index-info">
       <h2 class="index-header">
         
-        <a href="/2026/11/26/ssh-04-forwarding/" target="_self">
-          SSH 学习笔记（四）：端口转发，-L / -R / -D 到底转发的是什么
+        <a href="/2026/12/02/mcu-11-boot-step/" target="_self">
+          嵌入式学习笔记（十一）：单步看启动流程
         </a>
       </h2>
 
       
-      <a class="index-excerpt " href="/2026/11/26/ssh-04-forwarding/" target="_self">
+      <a class="index-excerpt " href="/2026/12/02/mcu-11-boot-step/" target="_self">
         <div>
-          连上一台服务器之后，SSH 能干的远不止敲命令。它还能在加密通道里”搬运”端口：把内网才有的服务搬到本地访问，把本地服务暴露到远程，甚至开一个代理让所有流量从远程出去。这就是端口转发，三个参数 -L、-R、-D 经常被背下来却没真正理解。 这一篇不背概念，直接在本机起靶机，把三种转发各跑一遍，用 curl 验证每一条隧道真的通了，再从 -vvv 日志里看清楚每种转发到底是谁在监听端口、谁去连目标
+          第四篇我们用反汇编逐条拆过启动流程：向量表 → 装 SP → 拷贝 .data → 清零 .bss → main。那时它只是纸面证据。这一篇在 QEMU 里设两个断点，让整个流程当场表演：断点 1 时 SRAM 里全是 0，断点 2 时 0x2026 0x1201 0x0a0b... 全部搬家到位。 纸面分析与运行证据，就此闭环。
         </div>
       </a>
 
@@ -307,8 +307,8 @@
         
           <div class="post-meta mr-3">
             <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 16:30" pubdate>
-              2026-11-26
+            <time datetime="2026-12-02 19:00" pubdate>
+              2026-12-02
             </time>
           </div>
         
@@ -323,7 +323,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/SSH-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">SSH 学习笔记</a>
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
   
   
 
@@ -338,13 +338,13 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/SSH/">#SSH</a>
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
-              <a href="/tags/OpenSSH/">#OpenSSH</a>
+              <a href="/tags/QEMU/">#QEMU</a>
             
-              <a href="/tags/%E7%AB%AF%E5%8F%A3%E8%BD%AC%E5%8F%91/">#端口转发</a>
+              <a href="/tags/GDB/">#GDB</a>
             
-              <a href="/tags/%E9%9A%A7%E9%81%93/">#隧道</a>
+              <a href="/tags/%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B/">#启动流程</a>
             
           </div>
         
@@ -356,23 +356,23 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/ssh-03-config/" target="_self">
-          <img src="/images/ssh-03-cover.png" srcset="/img/loading.gif" lazyload alt="SSH 学习笔记（三）：把一长串参数变成 ssh lab，顺带搞定跳板机">
+        <a href="/2026/12/02/mcu-10-gdb/" target="_self">
+          <img src="/images/mcu-10-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（十）：GDB 远程调试">
         </a>
       </div>
     
     <article class="col-12 col-md-8 mx-auto index-info">
       <h2 class="index-header">
         
-        <a href="/2026/11/26/ssh-03-config/" target="_self">
-          SSH 学习笔记（三）：把一长串参数变成 ssh lab，顺带搞定跳板机
+        <a href="/2026/12/02/mcu-10-gdb/" target="_self">
+          嵌入式学习笔记（十）：GDB 远程调试
         </a>
       </h2>
 
       
-      <a class="index-excerpt " href="/2026/11/26/ssh-03-config/" target="_self">
+      <a class="index-excerpt " href="/2026/12/02/mcu-10-gdb/" target="_self">
         <div>
-          上篇把免密登录跑通了，但命令也越敲越长：ssh -i ~/.ssh/lab_ed25519 -p 2222 -o StrictHostKeyChecking=accept-new chris@127.0.0.1。每次都要从历史里翻，换台机器、加个跳板，参数又得重排。 这一篇就干一件事：把这一长串收进 ~/.ssh/config，让 ssh lab 一条命令搞定。顺带把两个最容易踩的坑踩给你看——
+          printf 只能告诉你结果，调试器才能让你亲眼看过程。这一篇把 arm-none-eabi-gdb 连上 QEMU 内置的 gdb server：在 uart_putc 设断点看它收到的第一个字符、用硬件观察点盯着 UART 数据寄存器被写的那一纳秒、用 backtrace 拍下完整调用栈。 全部会话实录来自真实调试，日志留档可复现——这就是”零硬件调试”的完整能力。
         </div>
       </a>
 
@@ -380,8 +380,8 @@
         
           <div class="post-meta mr-3">
             <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 16:15" pubdate>
-              2026-11-26
+            <time datetime="2026-12-02 18:00" pubdate>
+              2026-12-02
             </time>
           </div>
         
@@ -396,7 +396,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/SSH-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">SSH 学习笔记</a>
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
   
   
 
@@ -411,13 +411,13 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/SSH/">#SSH</a>
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
-              <a href="/tags/OpenSSH/">#OpenSSH</a>
+              <a href="/tags/QEMU/">#QEMU</a>
             
-              <a href="/tags/config/">#config</a>
+              <a href="/tags/GDB/">#GDB</a>
             
-              <a href="/tags/%E8%B7%B3%E6%9D%BF%E6%9C%BA/">#跳板机</a>
+              <a href="/tags/%E8%B0%83%E8%AF%95/">#调试</a>
             
           </div>
         
@@ -429,23 +429,23 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/ssh-02-keys/" target="_self">
-          <img src="/images/ssh-02-cover.png" srcset="/img/loading.gif" lazyload alt="SSH 学习笔记（二）：authorized_keys 的门禁、ssh-agent 与真正的免密登录">
+        <a href="/2026/12/02/mcu-09-uart/" target="_self">
+          <img src="/images/mcu-09-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（九）：UART 输出全链路">
         </a>
       </div>
     
     <article class="col-12 col-md-8 mx-auto index-info">
       <h2 class="index-header">
         
-        <a href="/2026/11/26/ssh-02-keys/" target="_self">
-          SSH 学习笔记（二）：authorized_keys 的门禁、ssh-agent 与真正的免密登录
+        <a href="/2026/12/02/mcu-09-uart/" target="_self">
+          嵌入式学习笔记（九）：UART 输出全链路
         </a>
       </h2>
 
       
-      <a class="index-excerpt " href="/2026/11/26/ssh-02-keys/" target="_self">
+      <a class="index-excerpt " href="/2026/12/02/mcu-09-uart/" target="_self">
         <div>
-          上一篇把一次登录从头到尾跑了一遍，最后配好了公钥登录。但真把公钥登录用起来，问题才刚开始：这把钥匙能不能只管一件事——比如只允许跑 rsync、不许开 shell？能不能只允许某台机器用它？私钥设了 passphrase 之后，难道每次都要输一遍？ 这些问题的答案，全部藏在 authorized_keys 那一行文本里，以及一个叫 ssh-agent 的小进程里。本篇继续用同一套本机靶机，5 个
+          上一篇的 semihosting 是调试捷径，真芯片上不存在。这一篇走真实芯片的路：直接往 CMSDK UART0 的寄存器逐字节写——先配 CTRL、再轮询 FR、最后写 DATA。这就是第一篇「点灯魔法数字」的完整版故事：往一个地址写数，外设真的动了。 输出被 QEMU 的 serial 后端接到宿主机文件里，全程不依赖任何调试通道。
         </div>
       </a>
 
@@ -453,8 +453,8 @@
         
           <div class="post-meta mr-3">
             <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 16:00" pubdate>
-              2026-11-26
+            <time datetime="2026-12-02 17:00" pubdate>
+              2026-12-02
             </time>
           </div>
         
@@ -469,7 +469,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/SSH-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">SSH 学习笔记</a>
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
   
   
 
@@ -484,13 +484,13 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/SSH/">#SSH</a>
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
-              <a href="/tags/OpenSSH/">#OpenSSH</a>
+              <a href="/tags/QEMU/">#QEMU</a>
             
-              <a href="/tags/authorized-keys/">#authorized_keys</a>
+              <a href="/tags/UART/">#UART</a>
             
-              <a href="/tags/ssh-agent/">#ssh-agent</a>
+              <a href="/tags/%E5%A4%96%E8%AE%BE/">#外设</a>
             
           </div>
         
@@ -502,23 +502,23 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/ssh-01-handshake/" target="_self">
-          <img src="/images/ssh-01-cover.png" srcset="/img/loading.gif" lazyload alt="SSH 学习笔记（一）：一次 ssh 登录到底发生了什么">
+        <a href="/2026/12/02/mcu-08-qemu-boot/" target="_self">
+          <img src="/images/mcu-08-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（八）：零硬件真跑 QEMU">
         </a>
       </div>
     
     <article class="col-12 col-md-8 mx-auto index-info">
       <h2 class="index-header">
         
-        <a href="/2026/11/26/ssh-01-handshake/" target="_self">
-          SSH 学习笔记（一）：一次 ssh 登录到底发生了什么
+        <a href="/2026/12/02/mcu-08-qemu-boot/" target="_self">
+          嵌入式学习笔记（八）：零硬件真跑 QEMU
         </a>
       </h2>
 
       
-      <a class="index-excerpt " href="/2026/11/26/ssh-01-handshake/" target="_self">
+      <a class="index-excerpt " href="/2026/12/02/mcu-08-qemu-boot/" target="_self">
         <div>
-          每天敲 ssh user@host，回车之后一两秒就进去了。敲得多了，容易把 SSH 想成”加密版的 telnet”——反正就是连上、输密码、干活。可一旦报错：Permission denied、Host key verification failed、私钥”权限太开放”被拒绝加载——脑子里没有一张图，就只能靠搜关键词碰运气。 所以这个系列第一篇不背命令，而是把一次登录从头到尾跑一遍：在本机起一
+          架构主线（前六篇）全部是「编译 + 反汇编」的静态证据。有读者会问：不接硬件，这些程序到底能不能跑？答案是能——QEMU 11.1 里就有一颗虚拟的 Cortex-M4。 这一篇让裸机程序在虚拟芯片上真实运行：真实执行指令、真实走启动流程、真实把字符打到宿主机控制台，最后干净退出。从此这个系列有了「运行证据」。
         </div>
       </a>
 
@@ -526,8 +526,8 @@
         
           <div class="post-meta mr-3">
             <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 15:45" pubdate>
-              2026-11-26
+            <time datetime="2026-12-02 16:00" pubdate>
+              2026-12-02
             </time>
           </div>
         
@@ -542,7 +542,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/SSH-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">SSH 学习笔记</a>
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
   
   
 
@@ -557,13 +557,13 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/SSH/">#SSH</a>
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
-              <a href="/tags/OpenSSH/">#OpenSSH</a>
+              <a href="/tags/ARM/">#ARM</a>
             
-              <a href="/tags/%E5%AF%86%E9%92%A5/">#密钥</a>
+              <a href="/tags/QEMU/">#QEMU</a>
             
-              <a href="/tags/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/">#网络安全</a>
+              <a href="/tags/%E8%99%9A%E6%8B%9F%E5%8C%96/">#虚拟化</a>
             
           </div>
         
@@ -575,23 +575,23 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/data_struct_13_appendix/" target="_self">
-          <img src="/images/data_struct-13-code.png" srcset="/img/loading.gif" lazyload alt="数据结构（十三）：附录 —— 全部实验代码与复现指南">
+        <a href="/2026/12/02/mcu-07-appendix/" target="_self">
+          <img src="/images/mcu-07-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（七）：附录，实验代码与反汇编日志">
         </a>
       </div>
     
     <article class="col-12 col-md-8 mx-auto index-info">
       <h2 class="index-header">
         
-        <a href="/2026/11/26/data_struct_13_appendix/" target="_self">
-          数据结构（十三）：附录 —— 全部实验代码与复现指南
+        <a href="/2026/12/02/mcu-07-appendix/" target="_self">
+          嵌入式学习笔记（七）：附录，实验代码与反汇编日志
         </a>
       </h2>
 
       
-      <a class="index-excerpt " href="/2026/11/26/data_struct_13_appendix/" target="_self">
+      <a class="index-excerpt " href="/2026/12/02/mcu-07-appendix/" target="_self">
         <div>
-          本篇收录系列全部 11 个实验程序的完整可编译源码。每个程序都是独立文件，gcc 一条命令编译运行；第 12 篇的 ds12 需要 FreeRTOS 内核源码参与编译（与 FreeRTOS 笔记系列的实验库共仓）。全部在本机 gcc 16.2.0 实测通过。
+          这是系列收尾。前六篇把 Cortex-M 架构主线走了一遍：芯片地图、寄存器与双堆栈、内存映射与位带、启动流程、NVIC 中断、时钟与 SysTick——每一篇的”实测数据”都来自同一个地方：mcu-lab 实验库。 这一篇把 mcu-lab 全部摊开：六个实验的源码、一键编译脚本、所有反汇编日志的索引，以及”零硬件上手”的完整复现步骤。你只需要装好 arm-none-eabi-gcc，就能跟着
         </div>
       </a>
 
@@ -599,8 +599,8 @@
         
           <div class="post-meta mr-3">
             <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 12:00" pubdate>
-              2026-11-26
+            <time datetime="2026-12-02 15:00" pubdate>
+              2026-12-02
             </time>
           </div>
         
@@ -615,7 +615,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/DATA-STRUCT/" class="category-chain-item">DATA_STRUCT</a>
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
   
   
 
@@ -630,13 +630,11 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/C/">#C</a>
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
-              <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">#数据结构</a>
+              <a href="/tags/ARM/">#ARM</a>
             
-              <a href="/tags/%E5%86%85%E5%AD%98/">#内存</a>
-            
-              <a href="/tags/%E9%93%BE%E8%A1%A8/">#链表</a>
+              <a href="/tags/%E5%B7%A5%E5%85%B7%E9%93%BE/">#工具链</a>
             
           </div>
         
@@ -648,23 +646,23 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/data_struct_12_tsqueue/" target="_self">
-          <img src="/images/data_struct-12-tsqueue.png" srcset="/img/loading.gif" lazyload alt="数据结构（十二）：手写线程安全队列 —— 竞态与临界区">
+        <a href="/2026/12/02/mcu-06-clock-systick/" target="_self">
+          <img src="/images/mcu-06-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（六）：时钟树与 SysTick 心跳">
         </a>
       </div>
     
     <article class="col-12 col-md-8 mx-auto index-info">
       <h2 class="index-header">
         
-        <a href="/2026/11/26/data_struct_12_tsqueue/" target="_self">
-          数据结构（十二）：手写线程安全队列 —— 竞态与临界区
+        <a href="/2026/12/02/mcu-06-clock-systick/" target="_self">
+          嵌入式学习笔记（六）：时钟树与 SysTick 心跳
         </a>
       </h2>
 
       
-      <a class="index-excerpt " href="/2026/11/26/data_struct_12_tsqueue/" target="_self">
+      <a class="index-excerpt " href="/2026/12/02/mcu-06-clock-systick/" target="_self">
         <div>
-          系列压轴：把第 7 篇的链表队列搬进 FreeRTOS 多任务环境——两个任务同时操作队列会发生什么？答案是竞态：读-改-写三步被打断，数据丢失。解法是临界区保护。本篇真机实测：手写队列（临界区保护）与内置 xQueue 各收发 500 条，双双零丢失、顺序完全正确。
+          嵌入式新手三大玄学：串口乱码、定时器不准、SysTick 节拍忽快忽慢。三大玄学往往同一个元凶——时钟没配对。 CPU 不是永动机，它需要节拍器：8MHz 晶振得先倍频到 72MHz，各总线外设得分频伺候，RTOS 还需要每 1ms 来一次的 tick。这一切的源头就是时钟树 + SysTick。本篇的反汇编里还有个彩蛋：编译器把”除以 1000”优化成了一条乘法加一次移位。
         </div>
       </a>
 
@@ -672,8 +670,8 @@
         
           <div class="post-meta mr-3">
             <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 09:00" pubdate>
-              2026-11-26
+            <time datetime="2026-12-02 14:00" pubdate>
+              2026-12-02
             </time>
           </div>
         
@@ -688,7 +686,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/DATA-STRUCT/" class="category-chain-item">DATA_STRUCT</a>
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
   
   
 
@@ -703,13 +701,13 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/C/">#C</a>
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
-              <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">#数据结构</a>
+              <a href="/tags/ARM/">#ARM</a>
             
-              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
+              <a href="/tags/%E6%97%B6%E9%92%9F/">#时钟</a>
             
-              <a href="/tags/%E5%B9%B6%E5%8F%91/">#并发</a>
+              <a href="/tags/SysTick/">#SysTick</a>
             
           </div>
         
@@ -721,23 +719,23 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/25/data_struct_11_freertos_list/" target="_self">
-          <img src="/images/data_struct-11-list.png" srcset="/img/loading.gif" lazyload alt="数据结构（十一）：真工程实战 —— 解读 FreeRTOS list.c">
+        <a href="/2026/12/02/mcu-05-nvic/" target="_self">
+          <img src="/images/mcu-05-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（五）：NVIC 中断的排队与抢占">
         </a>
       </div>
     
     <article class="col-12 col-md-8 mx-auto index-info">
       <h2 class="index-header">
         
-        <a href="/2026/11/25/data_struct_11_freertos_list/" target="_self">
-          数据结构（十一）：真工程实战 —— 解读 FreeRTOS list.c
+        <a href="/2026/12/02/mcu-05-nvic/" target="_self">
+          嵌入式学习笔记（五）：NVIC 中断的排队与抢占
         </a>
       </h2>
 
       
-      <a class="index-excerpt " href="/2026/11/25/data_struct_11_freertos_list/" target="_self">
+      <a class="index-excerpt " href="/2026/12/02/mcu-05-nvic/" target="_self">
         <div>
-          学链表最好的检验，是去读一份跑了亿万设备的真实内核源码。FreeRTOS 的 list.c 只有 300 行出头，却支撑着整个调度器——它就是一个双向循环 + 哨兵 + 按 xItemValue 排序的链表。本篇用前几篇学到的手艺逐行解读它（源码已核对 v11 main 分支）。
+          外设一按门铃，CPU 是怎么在几纳秒内放下手头工作、跳去服务程序、回来还像没事人一样的？答案的核心是 NVIC——Cortex-M 内核里那个嵌在私有外设总线上的中断控制器，门牌号全球统一：使能寄存器 ISER 在 0xE000E100，优先级表 IPR 在 0xE000E400，向量表偏移在 0xE000ED08。 本篇继续反汇编实证：NVIC_ISER0 = 1 &lt;&lt; n 反汇编
         </div>
       </a>
 
@@ -745,8 +743,8 @@
         
           <div class="post-meta mr-3">
             <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-25 20:00" pubdate>
-              2026-11-25
+            <time datetime="2026-12-02 13:00" pubdate>
+              2026-12-02
             </time>
           </div>
         
@@ -761,7 +759,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/DATA-STRUCT/" class="category-chain-item">DATA_STRUCT</a>
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
   
   
 
@@ -776,13 +774,13 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/C/">#C</a>
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
-              <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">#数据结构</a>
+              <a href="/tags/ARM/">#ARM</a>
             
-              <a href="/tags/%E9%93%BE%E8%A1%A8/">#链表</a>
+              <a href="/tags/%E4%B8%AD%E6%96%AD/">#中断</a>
             
-              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
+              <a href="/tags/NVIC/">#NVIC</a>
             
           </div>
         
@@ -794,23 +792,23 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/25/data_struct_10_hash/" target="_self">
-          <img src="/images/data_struct-10-hash.png" srcset="/img/loading.gif" lazyload alt="数据结构（十）：哈希表 —— 数组与链表的合体">
+        <a href="/2026/12/02/mcu-04-boot/" target="_self">
+          <img src="/images/mcu-04-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（四）：启动流程，从上电到 main">
         </a>
       </div>
     
     <article class="col-12 col-md-8 mx-auto index-info">
       <h2 class="index-header">
         
-        <a href="/2026/11/25/data_struct_10_hash/" target="_self">
-          数据结构（十）：哈希表 —— 数组与链表的合体
+        <a href="/2026/12/02/mcu-04-boot/" target="_self">
+          嵌入式学习笔记（四）：启动流程，从上电到 main
         </a>
       </h2>
 
       
-      <a class="index-excerpt " href="/2026/11/25/data_struct_10_hash/" target="_self">
+      <a class="index-excerpt " href="/2026/12/02/mcu-04-boot/" target="_self">
         <div>
-          哈希表 &#x3D; 数组的随机访问 + 链表的碰撞处理。本篇手写一个 8 桶拉链法哈希表，把 10 个键塞进去，实测碰撞链长、空桶分布与查找过程，看”均摊 O(1)”到底从哪来。
+          所有嵌入式教程的第一行都是 int main(void)，仿佛 main 是天经地义的起点。但你有没有想过：.data 里全局变量的初值明明写在 Flash 里，运行时怎么就出现在 SRAM 了？.bss 里的数组谁给它清的零？SP 寄存器又是谁装进去的——毕竟执行任何 C 代码之前，你根本没机会执行 ldr sp, =xxx。 这段”从复位到 main”的空白就是启动流程。这一篇用一个自己写的
         </div>
       </a>
 
@@ -818,8 +816,8 @@
         
           <div class="post-meta mr-3">
             <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-25 09:00" pubdate>
-              2026-11-25
+            <time datetime="2026-12-02 12:00" pubdate>
+              2026-12-02
             </time>
           </div>
         
@@ -834,7 +832,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/DATA-STRUCT/" class="category-chain-item">DATA_STRUCT</a>
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
   
   
 
@@ -849,11 +847,13 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/C/">#C</a>
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
-              <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">#数据结构</a>
+              <a href="/tags/ARM/">#ARM</a>
             
-              <a href="/tags/%E5%93%88%E5%B8%8C%E8%A1%A8/">#哈希表</a>
+              <a href="/tags/%E5%90%AF%E5%8A%A8%E4%BB%A3%E7%A0%81/">#启动代码</a>
+            
+              <a href="/tags/%E9%93%BE%E6%8E%A5%E8%84%9A%E6%9C%AC/">#链接脚本</a>
             
           </div>
         
@@ -865,23 +865,23 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/24/data_struct_09_stack_queue/" target="_self">
-          <img src="/images/data_struct-09-stackqueue.png" srcset="/img/loading.gif" lazyload alt="数据结构（九）：栈与队列 —— LIFO 与 FIFO 的工程实现">
+        <a href="/2026/12/02/mcu-03-memory-map/" target="_self">
+          <img src="/images/mcu-03-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（三）：4GB 内存地图与位带">
         </a>
       </div>
     
     <article class="col-12 col-md-8 mx-auto index-info">
       <h2 class="index-header">
         
-        <a href="/2026/11/24/data_struct_09_stack_queue/" target="_self">
-          数据结构（九）：栈与队列 —— LIFO 与 FIFO 的工程实现
+        <a href="/2026/12/02/mcu-03-memory-map/" target="_self">
+          嵌入式学习笔记（三）：4GB 内存地图与位带
         </a>
       </h2>
 
       
-      <a class="index-excerpt " href="/2026/11/24/data_struct_09_stack_queue/" target="_self">
+      <a class="index-excerpt " href="/2026/12/02/mcu-03-memory-map/" target="_self">
         <div>
-          栈和队列是”受限的线性表”：只允许在一端操作，却换来 O(1) 的确定性。本篇实验重点是循环队列——5 格队列入满、出 2、再入 2，亲眼看 head&#x2F;tail 下标取模回绕（”60”落在了物理下标 0 上），以及 FreeRTOS 队列同源的”空&#x2F;满判断”问题。
+          Cortex-M 的地址总线是 32 位，能寻址 4GB。这 4GB 不是随便排的——ARM 用一张固定的地图把整个空间切成了块，Flash、SRAM、外设、私有内核外设各有各的街区。记住这张地图，你看到任何”魔法地址”都能立刻判断它是什么。 这张地图里还藏着一个精巧的机关——位带（Bit-Banding）：它能把”读-改-写三条指令”变成”一次写一个字”，并且原子性由总线保证。本篇的反汇编里有
         </div>
       </a>
 
@@ -889,8 +889,8 @@
         
           <div class="post-meta mr-3">
             <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-24 20:00" pubdate>
-              2026-11-24
+            <time datetime="2026-12-02 11:00" pubdate>
+              2026-12-02
             </time>
           </div>
         
@@ -905,7 +905,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/DATA-STRUCT/" class="category-chain-item">DATA_STRUCT</a>
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
   
   
 
@@ -920,9 +920,13 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/C/">#C</a>
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
-              <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">#数据结构</a>
+              <a href="/tags/ARM/">#ARM</a>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
+            
+              <a href="/tags/%E5%86%85%E5%AD%98%E6%98%A0%E5%B0%84/">#内存映射</a>
             
           </div>
         
@@ -934,7 +938,7 @@
 
   <nav aria-label="navigation">
     <span class="pagination" id="pagination">
-      <span class="page-number current">1</span><a class="page-number" href="/page/2/#board">2</a><a class="page-number" href="/page/3/#board">3</a><a class="page-number" href="/page/4/#board">4</a><a class="extend next" rel="next" href="/page/2/#board"><i class="iconfont icon-arrowright"></i></a>
+      <span class="page-number current">1</span><a class="page-number" href="/page/2/#board">2</a><a class="page-number" href="/page/3/#board">3</a><span class="space">&hellip;</span><a class="page-number" href="/page/6/#board">6</a><a class="extend next" rel="next" href="/page/2/#board"><i class="iconfont icon-arrowright"></i></a>
     </span>
   </nav>
 
