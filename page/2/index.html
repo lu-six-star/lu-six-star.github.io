@@ -210,6 +210,298 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/02/mcu-06-clock-systick/" target="_self">
+          <img src="/images/mcu-06-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（六）：时钟树与 SysTick 心跳">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/02/mcu-06-clock-systick/" target="_self">
+          嵌入式学习笔记（六）：时钟树与 SysTick 心跳
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/02/mcu-06-clock-systick/" target="_self">
+        <div>
+          嵌入式新手三大玄学：串口乱码、定时器不准、SysTick 节拍忽快忽慢。三大玄学往往同一个元凶——时钟没配对。 CPU 不是永动机，它需要节拍器：8MHz 晶振得先倍频到 72MHz，各总线外设得分频伺候，RTOS 还需要每 1ms 来一次的 tick。这一切的源头就是时钟树 + SysTick。本篇的反汇编里还有个彩蛋：编译器把”除以 1000”优化成了一条乘法加一次移位。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-02 14:00" pubdate>
+              2026-12-02
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
+            
+              <a href="/tags/ARM/">#ARM</a>
+            
+              <a href="/tags/%E6%97%B6%E9%92%9F/">#时钟</a>
+            
+              <a href="/tags/SysTick/">#SysTick</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/02/mcu-05-nvic/" target="_self">
+          <img src="/images/mcu-05-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（五）：NVIC 中断的排队与抢占">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/02/mcu-05-nvic/" target="_self">
+          嵌入式学习笔记（五）：NVIC 中断的排队与抢占
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/02/mcu-05-nvic/" target="_self">
+        <div>
+          外设一按门铃，CPU 是怎么在几纳秒内放下手头工作、跳去服务程序、回来还像没事人一样的？答案的核心是 NVIC——Cortex-M 内核里那个嵌在私有外设总线上的中断控制器，门牌号全球统一：使能寄存器 ISER 在 0xE000E100，优先级表 IPR 在 0xE000E400，向量表偏移在 0xE000ED08。 本篇继续反汇编实证：NVIC_ISER0 = 1 &lt;&lt; n 反汇编
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-02 13:00" pubdate>
+              2026-12-02
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
+            
+              <a href="/tags/ARM/">#ARM</a>
+            
+              <a href="/tags/%E4%B8%AD%E6%96%AD/">#中断</a>
+            
+              <a href="/tags/NVIC/">#NVIC</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/02/mcu-04-boot/" target="_self">
+          <img src="/images/mcu-04-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（四）：启动流程，从上电到 main">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/02/mcu-04-boot/" target="_self">
+          嵌入式学习笔记（四）：启动流程，从上电到 main
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/02/mcu-04-boot/" target="_self">
+        <div>
+          所有嵌入式教程的第一行都是 int main(void)，仿佛 main 是天经地义的起点。但你有没有想过：.data 里全局变量的初值明明写在 Flash 里，运行时怎么就出现在 SRAM 了？.bss 里的数组谁给它清的零？SP 寄存器又是谁装进去的——毕竟执行任何 C 代码之前，你根本没机会执行 ldr sp, =xxx。 这段”从复位到 main”的空白就是启动流程。这一篇用一个自己写的
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-02 12:00" pubdate>
+              2026-12-02
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
+            
+              <a href="/tags/ARM/">#ARM</a>
+            
+              <a href="/tags/%E5%90%AF%E5%8A%A8%E4%BB%A3%E7%A0%81/">#启动代码</a>
+            
+              <a href="/tags/%E9%93%BE%E6%8E%A5%E8%84%9A%E6%9C%AC/">#链接脚本</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/02/mcu-03-memory-map/" target="_self">
+          <img src="/images/mcu-03-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（三）：4GB 内存地图与位带">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/02/mcu-03-memory-map/" target="_self">
+          嵌入式学习笔记（三）：4GB 内存地图与位带
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/02/mcu-03-memory-map/" target="_self">
+        <div>
+          Cortex-M 的地址总线是 32 位，能寻址 4GB。这 4GB 不是随便排的——ARM 用一张固定的地图把整个空间切成了块，Flash、SRAM、外设、私有内核外设各有各的街区。记住这张地图，你看到任何”魔法地址”都能立刻判断它是什么。 这张地图里还藏着一个精巧的机关——位带（Bit-Banding）：它能把”读-改-写三条指令”变成”一次写一个字”，并且原子性由总线保证。本篇的反汇编里有
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-02 11:00" pubdate>
+              2026-12-02
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
+            
+              <a href="/tags/ARM/">#ARM</a>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
+            
+              <a href="/tags/%E5%86%85%E5%AD%98%E6%98%A0%E5%B0%84/">#内存映射</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
         <a href="/2026/12/02/mcu-02-registers/" target="_self">
           <img src="/images/mcu-02-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（二）：寄存器组与双堆栈">
         </a>
@@ -637,298 +929,6 @@
               <a href="/tags/authorized-keys/">#authorized_keys</a>
             
               <a href="/tags/ssh-agent/">#ssh-agent</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/ssh-01-handshake/" target="_self">
-          <img src="/images/ssh-01-cover.png" srcset="/img/loading.gif" lazyload alt="SSH 学习笔记（一）：一次 ssh 登录到底发生了什么">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/26/ssh-01-handshake/" target="_self">
-          SSH 学习笔记（一）：一次 ssh 登录到底发生了什么
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/26/ssh-01-handshake/" target="_self">
-        <div>
-          每天敲 ssh user@host，回车之后一两秒就进去了。敲得多了，容易把 SSH 想成”加密版的 telnet”——反正就是连上、输密码、干活。可一旦报错：Permission denied、Host key verification failed、私钥”权限太开放”被拒绝加载——脑子里没有一张图，就只能靠搜关键词碰运气。 所以这个系列第一篇不背命令，而是把一次登录从头到尾跑一遍：在本机起一
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 15:45" pubdate>
-              2026-11-26
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/SSH-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">SSH 学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/SSH/">#SSH</a>
-            
-              <a href="/tags/OpenSSH/">#OpenSSH</a>
-            
-              <a href="/tags/%E5%AF%86%E9%92%A5/">#密钥</a>
-            
-              <a href="/tags/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/">#网络安全</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/data_struct_13_appendix/" target="_self">
-          <img src="/images/data_struct-13-code.png" srcset="/img/loading.gif" lazyload alt="数据结构（十三）：附录 —— 全部实验代码与复现指南">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/26/data_struct_13_appendix/" target="_self">
-          数据结构（十三）：附录 —— 全部实验代码与复现指南
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/26/data_struct_13_appendix/" target="_self">
-        <div>
-          本篇收录系列全部 11 个实验程序的完整可编译源码。每个程序都是独立文件，gcc 一条命令编译运行；第 12 篇的 ds12 需要 FreeRTOS 内核源码参与编译（与 FreeRTOS 笔记系列的实验库共仓）。全部在本机 gcc 16.2.0 实测通过。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 12:00" pubdate>
-              2026-11-26
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/DATA-STRUCT/" class="category-chain-item">DATA_STRUCT</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/C/">#C</a>
-            
-              <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">#数据结构</a>
-            
-              <a href="/tags/%E5%86%85%E5%AD%98/">#内存</a>
-            
-              <a href="/tags/%E9%93%BE%E8%A1%A8/">#链表</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/data_struct_12_tsqueue/" target="_self">
-          <img src="/images/data_struct-12-tsqueue.png" srcset="/img/loading.gif" lazyload alt="数据结构（十二）：手写线程安全队列 —— 竞态与临界区">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/26/data_struct_12_tsqueue/" target="_self">
-          数据结构（十二）：手写线程安全队列 —— 竞态与临界区
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/26/data_struct_12_tsqueue/" target="_self">
-        <div>
-          系列压轴：把第 7 篇的链表队列搬进 FreeRTOS 多任务环境——两个任务同时操作队列会发生什么？答案是竞态：读-改-写三步被打断，数据丢失。解法是临界区保护。本篇真机实测：手写队列（临界区保护）与内置 xQueue 各收发 500 条，双双零丢失、顺序完全正确。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 09:00" pubdate>
-              2026-11-26
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/DATA-STRUCT/" class="category-chain-item">DATA_STRUCT</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/C/">#C</a>
-            
-              <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">#数据结构</a>
-            
-              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
-            
-              <a href="/tags/%E5%B9%B6%E5%8F%91/">#并发</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/25/data_struct_11_freertos_list/" target="_self">
-          <img src="/images/data_struct-11-list.png" srcset="/img/loading.gif" lazyload alt="数据结构（十一）：真工程实战 —— 解读 FreeRTOS list.c">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/25/data_struct_11_freertos_list/" target="_self">
-          数据结构（十一）：真工程实战 —— 解读 FreeRTOS list.c
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/25/data_struct_11_freertos_list/" target="_self">
-        <div>
-          学链表最好的检验，是去读一份跑了亿万设备的真实内核源码。FreeRTOS 的 list.c 只有 300 行出头，却支撑着整个调度器——它就是一个双向循环 + 哨兵 + 按 xItemValue 排序的链表。本篇用前几篇学到的手艺逐行解读它（源码已核对 v11 main 分支）。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-25 20:00" pubdate>
-              2026-11-25
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/DATA-STRUCT/" class="category-chain-item">DATA_STRUCT</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/C/">#C</a>
-            
-              <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">#数据结构</a>
-            
-              <a href="/tags/%E9%93%BE%E8%A1%A8/">#链表</a>
-            
-              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
             
           </div>
         

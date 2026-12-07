@@ -210,6 +210,294 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2022/09/23/wsl_proxy_setup/" target="_self">
+          <img src="/images/proxy-cover.png" srcset="/img/loading.gif" lazyload alt="WSL2 代理配置：桥接 Windows Clash 到 WSL">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2022/09/23/wsl_proxy_setup/" target="_self">
+          WSL2 代理配置：桥接 Windows Clash 到 WSL
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2022/09/23/wsl_proxy_setup/" target="_self">
+        <div>
+          旧版只列了几行命令（从 /etc/resolv.conf 取 IP + export 变量），但没讲清楚 WSL2 和 Windows 是两个独立网络栈、为什么不能直接用 127.0.0.1、以及当前 Clash Verge 实测的 allow-lan: true 配置对 WSL 场景的影响。这次用 Windows 端真机 Clash Verge config.yaml（mixed-port:7
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2022-09-23 10:55" pubdate>
+              2022-09-23
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Proxy/" class="category-chain-item">Proxy</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/Linux/">#Linux</a>
+            
+              <a href="/tags/%E4%BB%A3%E7%90%86/">#代理</a>
+            
+              <a href="/tags/Clash/">#Clash</a>
+            
+              <a href="/tags/WSL/">#WSL</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2022/09/23/oh_my_zsh_guide/" target="_self">
+          <img src="/images/zsh-cover.png" srcset="/img/loading.gif" lazyload alt="Oh My Zsh 从 Gitee 镜像到插件体系">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2022/09/23/oh_my_zsh_guide/" target="_self">
+          Oh My Zsh 从 Gitee 镜像到插件体系
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2022/09/23/oh_my_zsh_guide/" target="_self">
+        <div>
+          旧版笔记是 2022 年写的 Gitee 镜像手动改 install.sh 那套，但 Oh My Zsh 现在已经原生支持通过环境变量指定仓库源了，不用再 sed 脚本。主题只提了默认的，插件只提了 autosuggestions 和 syntax-highlighting。这次重写：Gitee 镜像（新旧两种方式都给）、主题对比（agnoster &#x2F; powerlevel10k 值得
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2022-09-23 10:21" pubdate>
+              2022-09-23
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Shell/" class="category-chain-item">Shell</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/Zsh/">#Zsh</a>
+            
+              <a href="/tags/Oh-My-Zsh/">#Oh My Zsh</a>
+            
+              <a href="/tags/%E7%BB%88%E7%AB%AF/">#终端</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2022/09/23/win_powershell_proxy/" target="_self">
+          <img src="/images/proxy-cover.png" srcset="/img/loading.gif" lazyload alt="Windows 代理实战：PowerShell + 各工具配置（Clash Verge / mihomo）">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2022/09/23/win_powershell_proxy/" target="_self">
+          Windows 代理实战：PowerShell + 各工具配置（Clash Verge / mihomo）
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2022/09/23/win_powershell_proxy/" target="_self">
+        <div>
+          旧版笔记只有三行裸命令——设置 HTTP_PROXY 和几个 alias，连当前实际在跑的代理端口是多少都没搞对（写的 7890，实测 Clash Verge 用的是 7897）。这次全部真机实测：读 clash-verge 的 config.yaml、测 httpbin 真实出口 IP、检查 Git&#x2F;npm&#x2F;pip 当前代理状态，顺便讲清楚环境变量层 vs 工具单独配置的优
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2022-09-23 09:18" pubdate>
+              2022-09-23
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Proxy/" class="category-chain-item">Proxy</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E4%BB%A3%E7%90%86/">#代理</a>
+            
+              <a href="/tags/Windows/">#Windows</a>
+            
+              <a href="/tags/PowerShell/">#PowerShell</a>
+            
+              <a href="/tags/Clash/">#Clash</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2022/09/15/linux_terminal_proxy/" target="_self">
+          <img src="/images/proxy-cover.png" srcset="/img/loading.gif" lazyload alt="Linux 终端走代理：从 export 到各工具单独配置">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2022/09/15/linux_terminal_proxy/" target="_self">
+          Linux 终端走代理：从 export 到各工具单独配置
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2022/09/15/linux_terminal_proxy/" target="_self">
+        <div>
+          旧版笔记只有几段裸命令——export http_proxy=...、alias setproxy，连 HTTP_PROXY vs http_proxy 的大小写区别、ALL_PROXY 和单项代理的优先级、以及 SOCKS5 vs HTTP 协议的适用场景都没讲。这次按”临时 → 永久 → 工具单独 → 协议选择”四层重写，配合 Clash mixed-port 实测的 7897 端口做贯穿示
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2022-09-15 17:18" pubdate>
+              2022-09-15
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Proxy/" class="category-chain-item">Proxy</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/Linux/">#Linux</a>
+            
+              <a href="/tags/Shell/">#Shell</a>
+            
+              <a href="/tags/%E4%BB%A3%E7%90%86/">#代理</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
         <a href="/2022/09/15/homebrew_tap_details/" target="_self">
           <img src="/images/homebrew-cover.png" srcset="/img/loading.gif" lazyload alt="Homebrew Tap 详解：从扩容仓库到自建分发">
         </a>

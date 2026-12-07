@@ -1,0 +1,844 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="系列第一篇写 WS2812 时留了个明摆着的短板：400 ns &#x2F; 850 ns 是从日志里的 dur0&#x3D;8 和 Resolution&#x3D;20 MHz 换算出来的，不是量出来的——因为手里没有逻辑分析仪。这次换个办法：RMT 的发送通道和接收通道挂到同一个 GPIO，发出去的波形立刻被自己采回来。没有一根线，但 24 个 bit 的每一位宽度都是真采的。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="外设协议笔记（四）：WS2812 时序实测 —— 400&#x2F;850 ns 是采回来的，不是算的">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/07/bus-04-ws2812-selftiming/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="系列第一篇写 WS2812 时留了个明摆着的短板：400 ns &#x2F; 850 ns 是从日志里的 dur0&#x3D;8 和 Resolution&#x3D;20 MHz 换算出来的，不是量出来的——因为手里没有逻辑分析仪。这次换个办法：RMT 的发送通道和接收通道挂到同一个 GPIO，发出去的波形立刻被自己采回来。没有一根线，但 24 个 bit 的每一位宽度都是真采的。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/bus-04-ws2812-cover.png">
+<meta property="article:published_time" content="2026-12-07T14:10:00.000Z">
+<meta property="article:modified_time" content="2026-12-07T02:44:12.351Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="WS2812">
+<meta property="article:tag" content="RMT">
+<meta property="article:tag" content="ESP32-S3">
+<meta property="article:tag" content="时序">
+<meta property="article:tag" content="自采">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/bus-04-ws2812-cover.png">
+  
+  
+  
+  <title>外设协议笔记（四）：WS2812 时序实测 —— 400/850 ns 是采回来的，不是算的 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/bus-04-ws2812-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="外设协议笔记（四）：WS2812 时序实测 —— 400/850 ns 是采回来的，不是算的"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-07 22:10" pubdate>
+          2026年12月7日 晚上
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          4.3k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          36 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">外设协议笔记（四）：WS2812 时序实测 —— 400/850 ns 是采回来的，不是算的</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>系列第一篇写 WS2812 时留了个明摆着的短板：400 ns &#x2F; 850 ns 是从日志里的 <code>dur0=8</code> 和 <code>Resolution=20 MHz</code> <strong>换算</strong>出来的，不是量出来的——因为手里没有逻辑分析仪。这次换个办法：RMT 的发送通道和接收通道挂到<strong>同一个 GPIO</strong>，发出去的波形立刻被自己采回来。没有一根线，但 24 个 bit 的每一位宽度都是真采的。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="系列导航"><a href="#系列导航" class="headerlink" title="系列导航"></a>系列导航</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>一根线上的 0 和 1：WS2812 归零码</td>
+<td><a href="/2026/12/03/bus-01-single-wire/">已发布</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>UART：帧、波特率误差与内部回环</td>
+<td><a href="/2026/12/07/bus-02-uart-loopback/">已发布</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>RX 环形缓冲开多大才够</td>
+<td><a href="/2026/12/07/bus-03-uart-ringbuf/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>WS2812 时序自采</strong>（本篇）</td>
+<td><strong>本篇</strong></td>
+</tr>
+</tbody></table>
+<h2 id="一、自采是怎么做到的"><a href="#一、自采是怎么做到的" class="headerlink" title="一、自采是怎么做到的"></a>一、自采是怎么做到的</h2><p>核心只有一行：**RX 通道和 TX 通道用同一个 <code>gpio_num</code>**。</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-type">rmt_rx_channel_config_t</span> rx_cfg = &#123;<br>    .resolution_hz = <span class="hljs-number">20000000</span>,<br>    .mem_block_symbols = <span class="hljs-number">64</span>,<br>    .gpio_num = GPIO_NUM_48,      <span class="hljs-comment">/* 板载 WS2812 的数据脚 */</span><br>&#125;;<br>rmt_new_rx_channel(&amp;rx_cfg, &amp;rx);<br><br><span class="hljs-type">rmt_tx_channel_config_t</span> tx_cfg = &#123;<br>    .resolution_hz = <span class="hljs-number">20000000</span>,<br>    .mem_block_symbols = <span class="hljs-number">64</span>,<br>    .gpio_num = GPIO_NUM_48,      <span class="hljs-comment">/* 同一个脚 */</span><br>&#125;;<br>rmt_new_tx_channel(&amp;tx_cfg, &amp;tx);<br></code></pre></td></tr></table></figure>
+
+<p>发送时 GPIO48 被 RMT 驱动输出波形，接收通道通过 GPIO Matrix 从同一个焊盘把电平读回来。<strong>灯照常亮，波形同时进了接收缓冲</strong>。</p>
+<p><img src="/images/bus-04-ws2812-timing.png" srcset="/img/loading.gif" lazyload alt="WS2812 码型与 RMT 自采链路"></p>
+<h3 id="必须先说清楚的口径"><a href="#必须先说清楚的口径" class="headerlink" title="必须先说清楚的口径"></a>必须先说清楚的口径</h3><p>RX 和 TX 用的是<strong>同一路 RMT 时钟</strong>（20 MHz，1 tick &#x3D; 50 ns）。这意味着：</p>
+<table>
+<thead>
+<tr>
+<th>能证明</th>
+<th>不能证明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>配置的 tick 数确实变成了对应宽度的波形</td>
+<td>绝对时间是 400.000 ns 还是 412 ns</td>
+</tr>
+<tr>
+<td>波形逐位正确、码型没串</td>
+<td>时钟源本身的绝对精度</td>
+</tr>
+<tr>
+<td>连续 100 帧有多稳定</td>
+<td>与外部设备之间的时序余量</td>
+</tr>
+</tbody></table>
+<p>所以下面所有”实测 400&#x2F;850 ns”，准确说法是”<strong>采回来的宽度 &#x3D; 配置的宽度</strong>“，误差为 0 是预期结果。<strong>要测绝对精度，仍然需要示波器或逻辑分析仪</strong>——这一点不糊弄。</p>
+<h2 id="二、WS2812-的两种码"><a href="#二、WS2812-的两种码" class="headerlink" title="二、WS2812 的两种码"></a>二、WS2812 的两种码</h2><p>WS2812B 每个 bit 占 <strong>1.25 us</strong>，用高电平的长短区分 0 和 1：</p>
+<table>
+<thead>
+<tr>
+<th>码</th>
+<th>高电平</th>
+<th>低电平</th>
+<th>判别</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>0.4 us</td>
+<td>0.85 us</td>
+<td>高电平短</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0.8 us</td>
+<td>0.45 us</td>
+<td>高电平长</td>
+</tr>
+</tbody></table>
+<p>数据手册给的是 ±150 ns 的窗口，也就是 0 码高电平在 250~550 ns 之间都算 0。这个宽容度是 WS2812 能用软件甚至 SPI 模拟的原因。</p>
+<p>一颗灯 24 bit，顺序是 <strong>G → R → B</strong>，每字节 <strong>MSB 先发</strong>。帧与帧之间需要 <strong>&gt; 50 us</strong> 的低电平来锁存（reset）。</p>
+<h2 id="三、E1：逐位采回-24-bit"><a href="#三、E1：逐位采回-24-bit" class="headerlink" title="三、E1：逐位采回 24 bit"></a>三、E1：逐位采回 24 bit</h2><p>发 <code>GRB = 00 40 00</code>（暗绿），20 MHz 分辨率，回采结果：</p>
+<figure class="highlight apache"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs apache"><span class="hljs-attribute">captured</span> = <span class="hljs-number">24</span> symbols<br><span class="hljs-attribute">bit</span> <span class="hljs-number">00</span>..<span class="hljs-number">08</span> : high <span class="hljs-number">400</span> ns  low <span class="hljs-number">850</span> ns  -&gt; <span class="hljs-number">0</span><br><span class="hljs-attribute">bit</span> <span class="hljs-number">09</span>     : high <span class="hljs-number">850</span> ns  low <span class="hljs-number">400</span> ns  -&gt; <span class="hljs-number">1</span><br><span class="hljs-attribute">bit</span> <span class="hljs-number">10</span>..<span class="hljs-number">22</span> : high <span class="hljs-number">400</span> ns  low <span class="hljs-number">850</span> ns  -&gt; <span class="hljs-number">0</span><br><span class="hljs-attribute">bit</span> <span class="hljs-number">23</span>     : 帧尾 low 被截断（读到 <span class="hljs-number">0</span> ns），不计入统计<br><span class="hljs-attribute">high</span>: min <span class="hljs-number">400</span> / mean <span class="hljs-number">419</span> / max <span class="hljs-number">850</span> ns<br><span class="hljs-attribute">low</span> : min <span class="hljs-number">400</span> / mean <span class="hljs-number">830</span> / max <span class="hljs-number">850</span> ns<br><span class="hljs-attribute">bits</span>: <span class="hljs-number">0</span>=<span class="hljs-number">23</span>  <span class="hljs-number">1</span>=<span class="hljs-number">1</span><br></code></pre></td></tr></table></figure>
+
+<p><strong>这个”1”的位置正好可以验证字节序</strong>：<code>0x40 = 0100 0000</code>，MSB 先发，所以字节内第 2 位是 1；这是第二个字节（G 字节之后是 R），全局第 8 + 1 &#x3D; <strong>9 位</strong>。日志里那个唯一的 1 码就出现在 bit 9。</p>
+<p>两个必须交代的细节：</p>
+<ol>
+<li><strong>最后一拍的 low 读到 0</strong>：RMT 接收以”最后一个边沿”为界，帧结束后的低电平没有被记录成一个完整符号。统计时排除最后一位，所以 <code>low mean</code> 是 830 而不是被 0 拉低。</li>
+<li><strong>high mean &#x3D; 419 不是 400</strong>：因为 23 个 0 码（400）+ 1 个 1 码（850），加权平均 <code>(23×400 + 850) / 24 ≈ 418.75</code>。这不是抖动。</li>
+</ol>
+<h2 id="四、E2：分辨率决定量化误差"><a href="#四、E2：分辨率决定量化误差" class="headerlink" title="四、E2：分辨率决定量化误差"></a>四、E2：分辨率决定量化误差</h2><p><img src="/images/bus-04-ws2812-results.png" srcset="/img/loading.gif" lazyload alt="WS2812 自采实测结果：分辨率量化误差 / 逐位回采 / 抖动与帧间隔"></p>
+<p>同一个 850 ns 的目标，换三种分辨率：</p>
+<table>
+<thead>
+<tr>
+<th>分辨率</th>
+<th>1 tick</th>
+<th>0 码 高&#x2F;低</th>
+<th>1 码 高&#x2F;低</th>
+<th>850 ns 的实际值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>10 MHz</strong></td>
+<td>100 ns</td>
+<td>400 &#x2F; <strong>900</strong></td>
+<td><strong>900</strong> &#x2F; 400</td>
+<td>只能取 9 tick &#x3D; <strong>900 ns（+50 ns）</strong></td>
+</tr>
+<tr>
+<td><strong>20 MHz</strong></td>
+<td>50 ns</td>
+<td>400 &#x2F; 850</td>
+<td>850 &#x2F; 400</td>
+<td>17 tick &#x3D; <strong>850 ns（0）</strong></td>
+</tr>
+<tr>
+<td><strong>40 MHz</strong></td>
+<td>25 ns</td>
+<td>400 &#x2F; 850</td>
+<td>850 &#x2F; 400</td>
+<td>34 tick &#x3D; <strong>850 ns（0）</strong></td>
+</tr>
+</tbody></table>
+<p>10 MHz 下 850 ns 无法用整数个 tick 表示（850 &#x2F; 100 &#x3D; 8.5），四舍五入成 9 个 tick，就多了 50 ns。</p>
+<p><strong>结论</strong>：想让 0.4&#x2F;0.85 us 这对时序精确落地，<strong>20 MHz 是够用的下限</strong>，50 ns 的步长刚好能同时表示 400 和 850。40 MHz 更细，但对 WS2812 这种 ±150 ns 窗口的器件属于浪费。第一篇里日志显示 <code>Resolution=20 MHz</code>、<code>dur0=8 / dur1=17</code>，正好就是这套参数。</p>
+<h2 id="五、E3：连续-100-帧，抖动-σ-0-00-ns"><a href="#五、E3：连续-100-帧，抖动-σ-0-00-ns" class="headerlink" title="五、E3：连续 100 帧，抖动 σ &#x3D; 0.00 ns"></a>五、E3：连续 100 帧，抖动 σ &#x3D; 0.00 ns</h2><p>固定看每一帧的 bit0（0xAA 的 MSB，1 码，目标 850 ns），连发 100 帧：</p>
+<figure class="highlight routeros"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs routeros"><span class="hljs-attribute">frames</span>=100  <span class="hljs-attribute">samples</span>=100<br><span class="hljs-attribute">min</span>=850  <span class="hljs-attribute">mean</span>=850.00  <span class="hljs-attribute">max</span>=850  <span class="hljs-attribute">sigma</span>=0.00 ns<br></code></pre></td></tr></table></figure>
+
+<p>100 次采样，最小值、最大值、平均值全是 850，标准差 0.00。</p>
+<p><strong>这里要克制</strong>：不是”WS2812 时序完美到 0 抖动”，而是<strong>测量分辨率和生成源都是同一路 50 ns 时钟</strong>，低于 50 ns 的抖动在这个配置下根本看不见。它能证明的是”RMT 硬件生成非常稳定，没有软件调度引入的抖动”——这已经足够说明为什么灯带用 RMT 而不是软件 bit-bang。</p>
+<h2 id="六、E4：帧间低电平实测-91-us"><a href="#六、E4：帧间低电平实测-91-us" class="headerlink" title="六、E4：帧间低电平实测 91 us"></a>六、E4：帧间低电平实测 91 us</h2><p>把接收窗口放宽到 200 us，跨两帧连续采，找最长的那段低电平：</p>
+<figure class="highlight tap"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs tap">不加延时：两帧总耗时<span class="hljs-number"> 223 </span>us，syms=48，最长低电平<span class="hljs-number"> 91 </span>us<br>加<span class="hljs-number"> 1 </span>ms ：两帧总耗时<span class="hljs-number"> 1144 </span>us，syms=24（RX 在<span class="hljs-number"> 200 </span>us 空闲后已结束）<br></code></pre></td></tr></table></figure>
+
+<ul>
+<li><strong>背靠背两帧之间，低电平有 91 us</strong>，已经超过 WS2812 要求的 50 us，所以灯能正常锁存。</li>
+<li>加 1 ms 延时后总耗时 1144 us，反推帧间低电平 ≈ 1084 us，比 1 ms 多出约 84 us。</li>
+<li>223 − 60（两帧数据）&#x3D; 163 us 的非数据时间；1144 − 60 − 1000 &#x3D; 84 us。两个数都指向同一个事实：**<code>rmt_transmit</code> + <code>rmt_tx_wait_all_done</code> 本身就有约 85~90 us 的调用开销**。</li>
+</ul>
+<p>所以”不加延时也能亮”是驱动开销意外给出来的余量，<strong>不能当成设计保证</strong>。要确定性，就显式给 <code>&gt; 50 us</code> 的低电平；要省时间，就按数据手册给最小值留 20% 余量。</p>
+<h2 id="七、E5：灯真的亮了"><a href="#七、E5：灯真的亮了" class="headerlink" title="七、E5：灯真的亮了"></a>七、E5：灯真的亮了</h2><p>最后按 G → R → B 循环点亮，每 700 ms 换一次，日志同步打印：</p>
+<figure class="highlight clean"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs clean">LED -&gt; GREEN<br>LED -&gt; RED<br>LED -&gt; BLUE<br>...<br>LED -&gt; OFF<br></code></pre></td></tr></table></figure>
+
+<p>板载 WS2812 肉眼可见地变色。顺带把第一篇留下的另一个尾巴收了：出厂的点灯固件在烧录 UART 实验时被覆盖，现在这块板子跑的 <code>rmt_ws2812</code> 就是它自己的点灯程序。</p>
+<h2 id="八、踩坑"><a href="#八、踩坑" class="headerlink" title="八、踩坑"></a>八、踩坑</h2><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>根因</th>
+<th>解决</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>struct has no member named &#39;io_loop_back&#39;</code></td>
+<td>IDF 6.1 的 <code>rmt_tx_channel_config_t</code> 已经没有这个字段</td>
+<td>删掉；<strong>同脚自采只需要 RX&#x2F;TX 用同一个 <code>gpio_num</code></strong></td>
+</tr>
+<tr>
+<td>最后一位 low 读到 0 ns</td>
+<td>RMT 接收以最后一个边沿为界，帧尾低电平不成为完整符号</td>
+<td>统计时排除最后一位，文中注明</td>
+</tr>
+<tr>
+<td>帧间测出负值</td>
+<td><code>vTaskDelay(pdMS_TO_TICKS(1))</code> 在 100 Hz tick 下等于 <strong>0 tick</strong></td>
+<td>用 <code>esp_rom_delay_us(1000)</code> 或 <code>vTaskDelay(pdMS_TO_TICKS(20))</code></td>
+</tr>
+<tr>
+<td>100 帧方差 225 ns，看着像抖动</td>
+<td>把 0 码（400）和 1 码（850）混在一起统计，那是双峰不是抖动</td>
+<td>固定跟踪同一位置、同一码型</td>
+</tr>
+<tr>
+<td>加了 1 ms 延时后 RX 只采到 24 个符号</td>
+<td><code>signal_range_max_ns=200 us</code> 先超时了</td>
+<td>要么放宽窗口，要么改用 <code>esp_timer</code> 量总耗时</td>
+</tr>
+</tbody></table>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><table>
+<thead>
+<tr>
+<th>结论</th>
+<th>依据</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>同一 GPIO 挂 RMT TX + RX 可以零接线自采</td>
+<td>24 个符号逐位采回，0&#x2F;1 位置与 <code>0x40</code> 的 MSB 序完全对上</td>
+</tr>
+<tr>
+<td>20 MHz 是能同时精确表示 400&#x2F;850 ns 的下限</td>
+<td>10 MHz 下 850 变 900（+50 ns），20&#x2F;40 MHz 均为 850</td>
+</tr>
+<tr>
+<td>RMT 硬件生成的稳定性极高</td>
+<td>100 帧 σ&#x3D;0.00 ns（受限于 50 ns 分辨率）</td>
+</tr>
+<tr>
+<td>帧间低电平实测 91 us，已满足 50 us latch</td>
+<td>两帧背靠背总耗时 223 us − 60 us 数据</td>
+</tr>
+<tr>
+<td>同源时钟测量 !&#x3D; 绝对精度</td>
+<td>口径声明，不越界下结论</td>
+</tr>
+</tbody></table>
+<p><strong>一句话</strong>：这一篇没有引入任何新硬件，只是把”发送者”和”接收者”放进同一颗芯片，就让第一篇里那两个换算值变成了可复现的实测值——同时也说清楚了它测不到什么。</p>
+<h2 id="系列收尾"><a href="#系列收尾" class="headerlink" title="系列收尾"></a>系列收尾</h2><p>外设协议系列到这里结束，一共 4 篇：WS2812 单线 → UART 内部回环 → RX 环形缓冲 → WS2812 时序自采，<strong>全部零外设</strong>。</p>
+<p>原本计划的第 5 篇是”LEDC PWM 同脚回采”，实际做下来发现此路不通，这里如实记录，省得以后（包括我自己）再踩：</p>
+<table>
+<thead>
+<tr>
+<th>观察</th>
+<th>实测结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LEDC 信号在芯片内复制到第二个焊盘（GPIO5）</td>
+<td><strong>101&#x2F;200 高电平</strong>，50% 占空比确实存在</td>
+</tr>
+<tr>
+<td>LEDC 自己配置的 GPIO4</td>
+<td><strong>0&#x2F;200</strong>，恒低，日志报 <code>GPIO 4 is not usable</code></td>
+</tr>
+<tr>
+<td>RMT RX 挂 GPIO5 采集</td>
+<td><strong>500 ms 内 0 个边沿</strong></td>
+</tr>
+<tr>
+<td>已排除</td>
+<td>缓冲区 4→64 符号、初始化顺序、重连 GPIO Matrix 输入路由</td>
+</tr>
+</tbody></table>
+<p>结论：ESP32-S3 上 <strong>LEDC 输出 + RMT 输入不能共用焊盘做自采</strong>；而 RMT TX + RMT RX 同脚是可行的（本篇已证）。这是驱动层的 GPIO 复用限制。</p>
+<p>接下来转向嵌入式 Linux 系列。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://docs.espressif.com/projects/esp-idf/zh_CN/latest/esp32s3/api-reference/peripherals/rmt.html">ESP-IDF RMT 文档</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.espressif.com/sites/default/files/documentation/esp32-s3_technical_reference_manual_cn.pdf">ESP32-S3 技术参考手册 — RMT 章节</a></li>
+<li>WS2812B 数据手册（T0H&#x2F;T0L&#x2F;T1H&#x2F;T1L 与 reset 时间）</li>
+<li>实验源码：<code>esp32-lab/rmt-ws2812</code>（构建目录 <code>C:\Temp\esp-lab\rmt-ws2812</code>），日志 <code>esp32-lab/results/2026-12-07-16~18</code></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%A4%96%E8%AE%BE%E5%8D%8F%E8%AE%AE%E7%AC%94%E8%AE%B0/" class="category-chain-item">外设协议笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/WS2812/" class="print-no-link">#WS2812</a>
+      
+        <a href="/tags/RMT/" class="print-no-link">#RMT</a>
+      
+        <a href="/tags/ESP32-S3/" class="print-no-link">#ESP32-S3</a>
+      
+        <a href="/tags/%E6%97%B6%E5%BA%8F/" class="print-no-link">#时序</a>
+      
+        <a href="/tags/%E8%87%AA%E9%87%87/" class="print-no-link">#自采</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/07/bus-03-uart-ringbuf/" title="外设协议笔记（三）：RX 环形缓冲开多大才够 —— 从丢 97.6% 到 0%">
+                        <span class="hidden-mobile">外设协议笔记（三）：RX 环形缓冲开多大才够 —— 从丢 97.6% 到 0%</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

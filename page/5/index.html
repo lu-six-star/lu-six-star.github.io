@@ -210,6 +210,298 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/19/freertos-06-interrupts/" target="_self">
+          <img src="/images/freertos-06-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（六）：中断管理 —— FromISR 与延迟中断处理">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/19/freertos-06-interrupts/" target="_self">
+          FreeRTOS 学习笔记（六）：中断管理 —— FromISR 与延迟中断处理
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/19/freertos-06-interrupts/" target="_self">
+        <div>
+          中断是 RTOS 深水区的入口：中断服务程序（ISR）不在任何任务的上下文里，它活在另一套规则之下。本篇讲清楚两件事——为什么 ISR 只能调用 FromISR 后缀的 API，以及”中断只做标记、任务干活”的延迟中断处理思想。最妙的是，Windows 仿真移植层自带真实的中断模拟，我们可以不碰硬件就把这套机制跑通。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-19 20:00" pubdate>
+              2026-11-19
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
+            
+              <a href="/tags/RTOS/">#RTOS</a>
+            
+              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/19/freertos-05-queue/" target="_self">
+          <img src="/images/freertos-05-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（五）：队列 —— 任务间通信的第一选择">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/19/freertos-05-queue/" target="_self">
+          FreeRTOS 学习笔记（五）：队列 —— 任务间通信的第一选择
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/19/freertos-05-queue/" target="_self">
+        <div>
+          从这一篇开始，任务和任务之间要”说话”了。裸机时代我们用全局变量传数据，在 RTOS 里这是头号大坑——竞态、轮询、无通知三宗罪。队列一次解决全部问题。本篇三个真机实验，把”队列满了怎么办”和”队列空了怎么办”这两个最高频的疑问用数据钉死。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-19 14:00" pubdate>
+              2026-11-19
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
+            
+              <a href="/tags/RTOS/">#RTOS</a>
+            
+              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/19/freertos-04-scheduler/" target="_self">
+          <img src="/images/freertos-04-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（四）：调度器与时间管理 —— tick 心跳与周期任务的正确写法">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/19/freertos-04-scheduler/" target="_self">
+          FreeRTOS 学习笔记（四）：调度器与时间管理 —— tick 心跳与周期任务的正确写法
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/19/freertos-04-scheduler/" target="_self">
+        <div>
+          每个 FreeRTOS 任务都想占用 CPU，谁说了算？答案是一个 1ms 跳动一次的”心跳”——tick。这一篇我们钻进调度器的节拍里，并用两个真机实验回答一个高频面试题：周期任务到底该用 vTaskDelay 还是 xTaskDelayUntil？ 答案是数据给出的：一个周期漂移 30%，一个分毫不差。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-19 09:00" pubdate>
+              2026-11-19
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
+            
+              <a href="/tags/RTOS/">#RTOS</a>
+            
+              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/18/freertos-03-task-management/" target="_self">
+          <img src="/images/freertos-03-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（三）：任务管理 —— 状态机、优先级与空闲任务">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/18/freertos-03-task-management/" target="_self">
+          FreeRTOS 学习笔记（三）：任务管理 —— 状态机、优先级与空闲任务
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/18/freertos-03-task-management/" target="_self">
+        <div>
+          任务（Task）是 FreeRTOS 里最小的调度单位，上一篇我们只是”会用”了 xTaskCreate 和 vTaskDelay，这一篇把任务的一生彻底讲透：它有哪些状态、优先级到底怎么影响调度、以及为什么”空转延时”是 RTOS 大忌。全文三个实验，继续真机实测。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-18 20:00" pubdate>
+              2026-11-18
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
+            
+              <a href="/tags/RTOS/">#RTOS</a>
+            
+              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
         <a href="/2026/11/18/freertos-02-setup/" target="_self">
           <img src="/images/freertos-02-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（二）：在 Windows 上跑起 FreeRTOS —— 环境搭建与第一个任务">
         </a>
@@ -631,294 +923,6 @@
               <a href="/tags/VS-Code/">#VS Code</a>
             
               <a href="/tags/tmux/">#tmux</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2022/09/23/wsl_proxy_setup/" target="_self">
-          <img src="/images/proxy-cover.png" srcset="/img/loading.gif" lazyload alt="WSL2 代理配置：桥接 Windows Clash 到 WSL">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2022/09/23/wsl_proxy_setup/" target="_self">
-          WSL2 代理配置：桥接 Windows Clash 到 WSL
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2022/09/23/wsl_proxy_setup/" target="_self">
-        <div>
-          旧版只列了几行命令（从 /etc/resolv.conf 取 IP + export 变量），但没讲清楚 WSL2 和 Windows 是两个独立网络栈、为什么不能直接用 127.0.0.1、以及当前 Clash Verge 实测的 allow-lan: true 配置对 WSL 场景的影响。这次用 Windows 端真机 Clash Verge config.yaml（mixed-port:7
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2022-09-23 10:55" pubdate>
-              2022-09-23
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/Proxy/" class="category-chain-item">Proxy</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/WSL/">#WSL</a>
-            
-              <a href="/tags/Linux/">#Linux</a>
-            
-              <a href="/tags/%E4%BB%A3%E7%90%86/">#代理</a>
-            
-              <a href="/tags/Clash/">#Clash</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2022/09/23/oh_my_zsh_guide/" target="_self">
-          <img src="/images/zsh-cover.png" srcset="/img/loading.gif" lazyload alt="Oh My Zsh 从 Gitee 镜像到插件体系">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2022/09/23/oh_my_zsh_guide/" target="_self">
-          Oh My Zsh 从 Gitee 镜像到插件体系
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2022/09/23/oh_my_zsh_guide/" target="_self">
-        <div>
-          旧版笔记是 2022 年写的 Gitee 镜像手动改 install.sh 那套，但 Oh My Zsh 现在已经原生支持通过环境变量指定仓库源了，不用再 sed 脚本。主题只提了默认的，插件只提了 autosuggestions 和 syntax-highlighting。这次重写：Gitee 镜像（新旧两种方式都给）、主题对比（agnoster &#x2F; powerlevel10k 值得
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2022-09-23 10:21" pubdate>
-              2022-09-23
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/Shell/" class="category-chain-item">Shell</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/Zsh/">#Zsh</a>
-            
-              <a href="/tags/Oh-My-Zsh/">#Oh My Zsh</a>
-            
-              <a href="/tags/%E7%BB%88%E7%AB%AF/">#终端</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2022/09/23/win_powershell_proxy/" target="_self">
-          <img src="/images/proxy-cover.png" srcset="/img/loading.gif" lazyload alt="Windows 代理实战：PowerShell + 各工具配置（Clash Verge / mihomo）">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2022/09/23/win_powershell_proxy/" target="_self">
-          Windows 代理实战：PowerShell + 各工具配置（Clash Verge / mihomo）
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2022/09/23/win_powershell_proxy/" target="_self">
-        <div>
-          旧版笔记只有三行裸命令——设置 HTTP_PROXY 和几个 alias，连当前实际在跑的代理端口是多少都没搞对（写的 7890，实测 Clash Verge 用的是 7897）。这次全部真机实测：读 clash-verge 的 config.yaml、测 httpbin 真实出口 IP、检查 Git&#x2F;npm&#x2F;pip 当前代理状态，顺便讲清楚环境变量层 vs 工具单独配置的优
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2022-09-23 09:18" pubdate>
-              2022-09-23
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/Proxy/" class="category-chain-item">Proxy</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/%E4%BB%A3%E7%90%86/">#代理</a>
-            
-              <a href="/tags/Clash/">#Clash</a>
-            
-              <a href="/tags/Windows/">#Windows</a>
-            
-              <a href="/tags/PowerShell/">#PowerShell</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2022/09/15/linux_terminal_proxy/" target="_self">
-          <img src="/images/proxy-cover.png" srcset="/img/loading.gif" lazyload alt="Linux 终端走代理：从 export 到各工具单独配置">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2022/09/15/linux_terminal_proxy/" target="_self">
-          Linux 终端走代理：从 export 到各工具单独配置
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2022/09/15/linux_terminal_proxy/" target="_self">
-        <div>
-          旧版笔记只有几段裸命令——export http_proxy=...、alias setproxy，连 HTTP_PROXY vs http_proxy 的大小写区别、ALL_PROXY 和单项代理的优先级、以及 SOCKS5 vs HTTP 协议的适用场景都没讲。这次按”临时 → 永久 → 工具单独 → 协议选择”四层重写，配合 Clash mixed-port 实测的 7897 端口做贯穿示
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2022-09-15 17:18" pubdate>
-              2022-09-15
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/Proxy/" class="category-chain-item">Proxy</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/Linux/">#Linux</a>
-            
-              <a href="/tags/%E4%BB%A3%E7%90%86/">#代理</a>
-            
-              <a href="/tags/Shell/">#Shell</a>
             
           </div>
         

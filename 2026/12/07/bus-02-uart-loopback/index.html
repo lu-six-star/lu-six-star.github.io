@@ -1,0 +1,994 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="上一篇讲单线归零码时留了个遗憾：400 ns &#x2F; 850 ns 是从日志里的 dur0&#x3D;8 和 Resolution&#x3D;20 MHz 换算出来的，不是量出来的——因为手里没有逻辑分析仪。这次换个思路：UART 的收发两端都可以在芯片内部短接，用 ESP-IDF 自带的 uart_set_loop_back() 就能不接一根线跑真实收发。于是”波特率到底准不准””FIFO 到底能扛多少””">
+<meta property="og:type" content="article">
+<meta property="og:title" content="外设协议笔记（二）：UART 帧、波特率误差与内部回环实测">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/07/bus-02-uart-loopback/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="上一篇讲单线归零码时留了个遗憾：400 ns &#x2F; 850 ns 是从日志里的 dur0&#x3D;8 和 Resolution&#x3D;20 MHz 换算出来的，不是量出来的——因为手里没有逻辑分析仪。这次换个思路：UART 的收发两端都可以在芯片内部短接，用 ESP-IDF 自带的 uart_set_loop_back() 就能不接一根线跑真实收发。于是”波特率到底准不准””FIFO 到底能扛多少””">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/bus-02-uart-loopback-cover.png">
+<meta property="article:published_time" content="2026-12-07T06:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-07T02:44:11.026Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="ESP32-S3">
+<meta property="article:tag" content="UART">
+<meta property="article:tag" content="ESP-IDF">
+<meta property="article:tag" content="串口">
+<meta property="article:tag" content="FIFO">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/bus-02-uart-loopback-cover.png">
+  
+  
+  
+  <title>外设协议笔记（二）：UART 帧、波特率误差与内部回环实测 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/bus-02-uart-loopback-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="外设协议笔记（二）：UART 帧、波特率误差与内部回环实测"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-07 14:30" pubdate>
+          2026年12月7日 下午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          4.8k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          40 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">外设协议笔记（二）：UART 帧、波特率误差与内部回环实测</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>上一篇讲单线归零码时留了个遗憾：400 ns &#x2F; 850 ns 是从日志里的 <code>dur0=8</code> 和 <code>Resolution=20 MHz</code> <strong>换算</strong>出来的，不是量出来的——因为手里没有逻辑分析仪。这次换个思路：UART 的收发两端都可以在芯片内部短接，用 ESP-IDF 自带的 <code>uart_set_loop_back()</code> 就能<strong>不接一根线</strong>跑真实收发。于是”波特率到底准不准””FIFO 到底能扛多少””3 Mbps 能不能跑满”这三个问题，全部能给出发送侧的真实数字。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="这个系列会写什么"><a href="#这个系列会写什么" class="headerlink" title="这个系列会写什么"></a>这个系列会写什么</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>一根线上的 0 和 1：WS2812 归零码</td>
+<td><a href="/2026/12/03/bus-01-single-wire/">已发布</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>UART：帧、波特率误差与内部回环</strong>（本篇）</td>
+<td><strong>本篇</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td>RX 环形缓冲开多大才够：从丢 97.6% 到 0%</td>
+<td><a href="/2026/12/07/bus-03-uart-ringbuf/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>WS2812 时序自采：400&#x2F;850 ns 实测</td>
+<td><a href="/2026/12/07/bus-04-ws2812-selftiming/">已发布</a></td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>第 3~5 篇里，第 3 篇仍然零外设；I2C &#x2F; SPI 需要两根到四根杜邦线，届时会单独说明。</p>
+</blockquote>
+<h2 id="实测环境"><a href="#实测环境" class="headerlink" title="实测环境"></a>实测环境</h2><table>
+<thead>
+<tr>
+<th>项</th>
+<th>实测值</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>芯片</td>
+<td>ESP32-S3，双核，rev <strong>v0.2</strong></td>
+<td>启动日志 <code>chip model : 9 cores=2 rev=v0.2</code></td>
+</tr>
+<tr>
+<td>Flash</td>
+<td><strong>16 MB</strong>，厂商 <strong>boya</strong></td>
+<td><code>spi_flash: detected chip: boya</code></td>
+</tr>
+<tr>
+<td>PSRAM</td>
+<td><strong>8 MB Octal @ 80 MHz</strong>（本篇顺带验证）</td>
+<td><code>Found 8MB PSRAM device</code></td>
+</tr>
+<tr>
+<td>CPU 主频</td>
+<td><strong>160 MHz</strong>（IDF 默认档，不是 240）</td>
+<td><code>cpu freq: 160000000 Hz</code></td>
+</tr>
+<tr>
+<td>ESP-IDF</td>
+<td><strong>v6.1.1</strong></td>
+<td><code>ESP-IDF v6.1.1 2nd stage bootloader</code></td>
+</tr>
+<tr>
+<td>工具链</td>
+<td>xtensa-esp-elf-gcc <strong>15.2.0</strong> &#x2F; ninja 1.12.1 &#x2F; cmake 4.0.3</td>
+<td><code>idf.py --version</code></td>
+</tr>
+<tr>
+<td>控制台串口</td>
+<td>UART0，<strong>GPIO43 &#x2F; GPIO44</strong>，CH340 在 COM4</td>
+<td><code>GPIO 44 and 43 are used as console UART I/O</code></td>
+</tr>
+<tr>
+<td>实验串口</td>
+<td><strong>UART1</strong>（内部回环，不占用任何 GPIO）</td>
+<td>代码 <code>uart_set_loop_back(UART_NUM_1, true)</code></td>
+</tr>
+</tbody></table>
+<h2 id="一、一帧-UART-到底长什么样"><a href="#一、一帧-UART-到底长什么样" class="headerlink" title="一、一帧 UART 到底长什么样"></a>一、一帧 UART 到底长什么样</h2><p><img src="/images/bus-02-uart-loopback-arch.png" srcset="/img/loading.gif" lazyload alt="UART 帧格式与芯片内部回环路径"></p>
+<p>平时说”串口 115200 8N1”，展开就是：</p>
+<table>
+<thead>
+<tr>
+<th>段</th>
+<th>位数</th>
+<th>电平</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>空闲</td>
+<td>—</td>
+<td>高（逻辑 1）</td>
+</tr>
+<tr>
+<td>起始位</td>
+<td>1</td>
+<td><strong>低</strong>（从高到低的下降沿触发接收）</td>
+</tr>
+<tr>
+<td>数据位</td>
+<td>8</td>
+<td>LSB 先发（0x4B &#x3D; D0..D7 为 1,1,0,1,0,0,1,0）</td>
+</tr>
+<tr>
+<td>校验位</td>
+<td>0</td>
+<td>8N1 里没有</td>
+</tr>
+<tr>
+<td>停止位</td>
+<td>1</td>
+<td>高</td>
+</tr>
+</tbody></table>
+<p>所以<strong>一个字节固定占 10 个 bit 时间</strong>，这是后面所有换算的基准：</p>
+<ul>
+<li>115200 baud → 1 bit &#x3D; 1&#x2F;115200 ≈ <strong>8.68 us</strong>，1 字节 ≈ <strong>86.8 us</strong></li>
+<li>921600 baud → 1 字节 ≈ <strong>10.85 us</strong></li>
+<li>3000000 baud → 1 字节 ≈ <strong>3.33 us</strong></li>
+</ul>
+<blockquote>
+<p>口径说明：8.68 &#x2F; 86.8 &#x2F; 10.85 &#x2F; 3.33 这几个数是<strong>由波特率换算</strong>的推算值；本文表格里标”实测”的，才是 <code>esp_timer</code> 真的量到的微秒数。</p>
+</blockquote>
+<h2 id="二、零接线是怎么做到的"><a href="#二、零接线是怎么做到的" class="headerlink" title="二、零接线是怎么做到的"></a>二、零接线是怎么做到的</h2><p><code>uart_set_loop_back(uart_num, true)</code> 会在芯片内部把该 UART 的发送端直接接回接收端，信号根本不走到 GPIO 焊盘。数据路径是：</p>
+<figure class="highlight scss"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs scss">uart_write_bytes → TX <span class="hljs-built_in">FIFO</span>(<span class="hljs-number">128</span>B) → 发送移位寄存器<br>        ↓（内部短接，不经过引脚）<br>RX <span class="hljs-built_in">FIFO</span>(<span class="hljs-number">128</span>B) → 驱动 ring <span class="hljs-built_in">buffer</span>(rx_buffer_size) → uart_read_bytes<br></code></pre></td></tr></table></figure>
+
+<p>三个必须注意的点：</p>
+<ol>
+<li><strong>控制台别撞车</strong>：控制台是 UART0（GPIO43&#x2F;44），实验全程用 <strong>UART1</strong>，所以回环数据不会混进 <code>idf.py monitor</code> 的日志里。</li>
+<li><strong>内部回环的收发参数必然一致</strong>：同一个 UART 只能有一套配置，所以<strong>做不出帧错误、校验错误、break</strong>——这些必须靠两路 UART 或外部线注入。本篇不假装能做。</li>
+<li><strong>FIFO 是 128 字节</strong>：这是芯片硬件定死的，后面 E2 的丢包比例就和它直接相关。</li>
+</ol>
+<h2 id="三、实验一：波特率到底准不准"><a href="#三、实验一：波特率到底准不准" class="headerlink" title="三、实验一：波特率到底准不准"></a>三、实验一：波特率到底准不准</h2><p>三组实验的结果先放一张总览图，下面逐组拆解：</p>
+<p><img src="/images/bus-02-uart-loopback-results.png" srcset="/img/loading.gif" lazyload alt="三组实测结果总览：E1 波特率误差 / E2 缓冲溢出 / E3 吞吐"></p>
+<p>做法：固定发 4096 字节（9600 档发 1024 字节避免太慢），用 <code>esp_timer_get_time()</code> 量 <code>uart_write_bytes + uart_wait_tx_done</code> 的耗时，和理论值 <code>字节数 × 10 ÷ baud</code> 对比。</p>
+<table>
+<thead>
+<tr>
+<th>baud</th>
+<th>字节</th>
+<th>理论耗时 (us)</th>
+<th>实测耗时 (us)</th>
+<th>偏差 (ppm)</th>
+<th>丢字节</th>
+<th>crc</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>9600</td>
+<td>1024</td>
+<td>1066666</td>
+<td>1066756</td>
+<td><strong>+84</strong></td>
+<td>0</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>115200</td>
+<td>4096</td>
+<td>355555</td>
+<td>355592</td>
+<td><strong>+104</strong></td>
+<td>0</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>460800</td>
+<td>4096</td>
+<td>88888</td>
+<td>88904</td>
+<td><strong>+180</strong></td>
+<td>0</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>921600</td>
+<td>4096</td>
+<td>44444</td>
+<td>44456</td>
+<td><strong>+270</strong></td>
+<td>0</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>1500000</td>
+<td>4096</td>
+<td>27306</td>
+<td>27336</td>
+<td><strong>+1098</strong></td>
+<td>0</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>2000000</td>
+<td>4096</td>
+<td>20480</td>
+<td>20520</td>
+<td><strong>+1953</strong></td>
+<td>0</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>3000000</td>
+<td>4096</td>
+<td>13653</td>
+<td>13672</td>
+<td><strong>+1391</strong></td>
+<td>0</td>
+<td>ok</td>
+</tr>
+</tbody></table>
+<p><strong>数据怎么读</strong>（这一段比表格本身重要）：</p>
+<ul>
+<li>7 组全部 <strong>0 丢字节、crc 逐字节一致</strong>，说明内部回环链路本身是干净的。</li>
+<li>ppm 是”实测比理论长了多少”。低速率档（9600<del>921600）只有 **84</del>270 ppm**，对应绝对误差 12~90 微秒，已经接近 <code>esp_timer</code> + 软件调用的测量下限。</li>
+<li>高速档 1098<del>1953 ppm 看着吓人，但换算成绝对值只有 **19</del>40 微秒**——这就是一次 <code>uart_write_bytes</code> 分块 + <code>uart_wait_tx_done</code> 返回的固定软件开销。在 3 Mbps 下 4096 字节只跑 13.6 ms，40 us 占比 0.3%，所以 ppm 被放大了。</li>
+<li>结论：**不能把这张表的 ppm 读成”波特率不准”**。它测的是”端到端耗时”，包含了软件开销；要单独测时钟精度，得用更长的报文把固定开销摊薄（下一篇 DMA 会做）。</li>
+</ul>
+<h2 id="四、实验二：921600-灌-4-KB，丢了-85"><a href="#四、实验二：921600-灌-4-KB，丢了-85" class="headerlink" title="四、实验二：921600 灌 4 KB，丢了 85%"></a>四、实验二：921600 灌 4 KB，丢了 85%</h2><p>做法：ring buffer 故意只给 <strong>512 字节</strong>，921600 波特率下连续发 <strong>4096 字节</strong>，发完等 100 ms 才开始读。</p>
+<figure class="highlight routeros"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs routeros"><span class="hljs-attribute">sent</span>=4096  <span class="hljs-attribute">buffered_at_query</span>=480  <span class="hljs-attribute">received</span>=613  <span class="hljs-attribute">lost</span>=3483 (85.0%)<br></code></pre></td></tr></table></figure>
+
+<p>拆解这三个数字：</p>
+<table>
+<thead>
+<tr>
+<th>量</th>
+<th>值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>发送</td>
+<td>4096 字节</td>
+<td>921600 下约 44.5 ms 灌完</td>
+</tr>
+<tr>
+<td>查询时 ring 里</td>
+<td>480 字节</td>
+<td>512 的 ring 已接近满</td>
+</tr>
+<tr>
+<td>最终读到</td>
+<td>613 字节</td>
+<td>480（ring） + 约 128（硬件 FIFO） + 少量在途</td>
+</tr>
+<tr>
+<td>丢失</td>
+<td><strong>3483 字节（85.0%）</strong></td>
+<td>直接溢出丢弃</td>
+</tr>
+</tbody></table>
+<p><strong>为什么是 613 而不是 640</strong>（128 + 512 的理论容量）：读之前 FIFO 里那 128 字节还在继续往 ring 里搬，ring 满后又把 FIFO 顶住，边界时序上会有几十字节的差额。这个数字本身不重要，重要的是结论：</p>
+<blockquote>
+<p>921600 下一个 4 KB 的突发，<strong>默认硬件 FIFO（128B）+ 一个 512B 的 ring buffer 就是接不住</strong>。要接住，只有两条路：把 ring 开大（吃内存），或者上 DMA。</p>
+</blockquote>
+<p>这也解释了为什么实际项目里 <code>uart_driver_install</code> 的 <code>rx_buffer_size</code> 经常一开就是 2048 或 4096——不是浪费，是给突发留的余量。</p>
+<h2 id="五、实验三：3-Mbps-能不能跑满"><a href="#五、实验三：3-Mbps-能不能跑满" class="headerlink" title="五、实验三：3 Mbps 能不能跑满"></a>五、实验三：3 Mbps 能不能跑满</h2><p>做法：ring buffer 给 64 KB，3 Mbps 连续发 <strong>32768 字节</strong>，收发都计时。</p>
+<figure class="highlight apache"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs apache"><span class="hljs-attribute">tx</span> <span class="hljs-number">32768</span> bytes in <span class="hljs-number">109171</span> us (theory <span class="hljs-number">109226</span> us) -&gt; <span class="hljs-number">293</span> KB/s, 利用率 <span class="hljs-number">100</span>.<span class="hljs-number">1</span>%<br><span class="hljs-attribute">rx</span> <span class="hljs-number">32768</span> bytes in <span class="hljs-number">190</span> us  crc_tx=<span class="hljs-number">0</span>xC1804000 crc_rx=<span class="hljs-number">0</span>xC1804000 match=yes<br></code></pre></td></tr></table></figure>
+
+<ul>
+<li><strong>发送</strong>：109171 us vs 理论 109226 us，差 55 us（0.05%）。32768 × 10 bit ÷ 3 Mbps ≈ 109.2 ms，说明 3 Mbps 档位是<strong>真的跑满了</strong>，没有被驱动拖慢。</li>
+<li><strong>接收</strong>：读 32 KB 只花 190 us——因为数据早就被中断搬进 ring buffer 了，<code>uart_read_bytes</code> 只是内存拷贝，折算约 <strong>172 MB&#x2F;s</strong>，比 300 KB&#x2F;s 的线速快三个数量级。</li>
+<li><strong>crc 两侧一致</strong>，32768 字节全对。</li>
+</ul>
+<p>一个容易误读的点：这里的”利用率 100.1%”是 <code>理论耗时 ÷ 实测耗时</code>，大于 100% 说明实测略快，属于微秒级计时噪声，不代表可以超过线速。</p>
+<h2 id="六、附：顺手验证的-8-MB-PSRAM"><a href="#六、附：顺手验证的-8-MB-PSRAM" class="headerlink" title="六、附：顺手验证的 8 MB PSRAM"></a>六、附：顺手验证的 8 MB PSRAM</h2><p>写这篇的时候先把 PSRAM 打开了（默认没开，<code>heap_caps_get_total_size(MALLOC_CAP_SPIRAM)</code> 读数是 0），配置加三行：</p>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs ini"><span class="hljs-attr">CONFIG_SPIRAM</span>=y<br><span class="hljs-attr">CONFIG_SPIRAM_MODE_OCT</span>=y<br><span class="hljs-attr">CONFIG_SPIRAM_SPEED_80M</span>=y<br></code></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>实测</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>识别</td>
+<td><code>Found 8MB PSRAM device</code>，vendor 0x0d (AP)，density 0x03 (64 Mbit)</td>
+</tr>
+<tr>
+<td>启动自检</td>
+<td><code>SPI SRAM memory test OK</code></td>
+</tr>
+<tr>
+<td><code>esp_psram_get_size()</code></td>
+<td><strong>8388608 字节（8192 KB）</strong></td>
+</tr>
+<tr>
+<td>加进堆后</td>
+<td>total 8388608 &#x2F; free 8386156</td>
+</tr>
+<tr>
+<td>4 MB 全量写</td>
+<td>124432 us → <strong>32917 KB&#x2F;s</strong></td>
+</tr>
+<tr>
+<td>4 MB 全量读</td>
+<td>124646 us → <strong>32861 KB&#x2F;s</strong></td>
+</tr>
+<tr>
+<td>改 1 bit 后 crc</td>
+<td>0xF32C9DC5 → 0x8F63623A，<strong>确实变了</strong>（不是缓存假象）</td>
+</tr>
+<tr>
+<td>内部 SRAM 对照</td>
+<td>写 62454 KB&#x2F;s &#x2F; 读 51979 KB&#x2F;s</td>
+</tr>
+</tbody></table>
+<p>PSRAM 大约比内部 SRAM 慢 <strong>1.6~1.9 倍</strong>，但容量是 16 倍。这个数据后面写内存专题时会用到。</p>
+<h2 id="七、踩坑"><a href="#七、踩坑" class="headerlink" title="七、踩坑"></a>七、踩坑</h2><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>根因</th>
+<th>解决</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>export.ps1</code> 报一排 <code>tool xxx has no installed versions</code></td>
+<td>它去 <code>C:\Users\Chris\.espressif\tools</code> 找，而 EIM 把工具装在 <code>C:\Espressif\tools</code></td>
+<td>改用 EIM 的 <code>C:\Espressif\tools\Microsoft.v6.1.1.PowerShell_profile.ps1</code> 激活</td>
+</tr>
+<tr>
+<td><code>driver/uart.h</code> 编译报”component 不在依赖列表”</td>
+<td>IDF 6 把 <code>driver</code> 拆成细粒度组件</td>
+<td><code>PRIV_REQUIRES esp_driver_uart esp_timer</code></td>
+</tr>
+<tr>
+<td>中文路径下构建不稳</td>
+<td>工具链对非 ASCII 路径处理不完善</td>
+<td>工程放 <code>C:\Temp\esp-lab\</code>，只把源码和日志归档回工作区</td>
+</tr>
+<tr>
+<td>日志里冒出 <code>I (279) uart: ALREADY NULL</code></td>
+<td><code>uart_set_pin</code> 四个参数全传 <code>UART_PIN_NO_CHANGE</code>，驱动提示”本来就是空的”</td>
+<td>无害，可忽略；内部回环本就不需要绑引脚</td>
+</tr>
+<tr>
+<td>烧录后出厂点灯固件没了</td>
+<td><code>idf.py flash</code> 直接覆盖 factory 分区</td>
+<td>实验前想清楚；bus-01 的日志已留档，灯效可用 RMT 例子重建</td>
+</tr>
+</tbody></table>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><table>
+<thead>
+<tr>
+<th>结论</th>
+<th>依据</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UART 一字节固定 10 bit，是所有换算的基准</td>
+<td>帧格式 1+8+1</td>
+</tr>
+<tr>
+<td>内部回环可以零接线验证收发链路</td>
+<td>7 组波特率 0 丢包、crc 全对</td>
+</tr>
+<tr>
+<td>端到端耗时的 ppm 里混着软件开销，不能当时钟误差读</td>
+<td>高速档偏差绝对值只有 19~40 us</td>
+</tr>
+<tr>
+<td>921600 下 4 KB 突发会丢 85%</td>
+<td>128B FIFO + 512B ring 接不住</td>
+</tr>
+<tr>
+<td>3 Mbps 能跑满，接收侧是内存带宽瓶颈</td>
+<td>109171 us &#x2F; 理论 109226 us；读 32 KB 仅 190 us</td>
+</tr>
+<tr>
+<td>板载 8 MB Octal PSRAM 可用</td>
+<td>启动自检 OK + 4 MB 读写带宽实测</td>
+</tr>
+</tbody></table>
+<p><strong>一句话</strong>：UART 难的不是发字节，是”突发来了你接不接得住”。这一篇把接不住的原因量化了，下一篇就专门解决它——ring 要开多大、什么时候必须及时读（另外会顺手证伪”UART 有 DMA”这个说法），依然零外设。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://docs.espressif.com/projects/esp-idf/zh_CN/latest/esp32s3/api-reference/peripherals/uart.html">ESP-IDF UART Driver 文档</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.espressif.com/projects/esp-idf/zh_CN/latest/esp32s3/api-guides/external-ram.html">ESP-IDF External RAM (PSRAM) 文档</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.espressif.com/sites/default/files/documentation/esp32-s3_technical_reference_manual_cn.pdf">ESP32-S3 技术参考手册 — UART 章节</a></li>
+<li>实验源码：<code>esp32-lab/psram-check</code>、<code>esp32-lab/uart-loopback</code>（构建目录在 <code>C:\Temp\esp-lab</code>）；串口日志见 <code>esp32-lab/results/2026-12-07-*</code></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%A4%96%E8%AE%BE%E5%8D%8F%E8%AE%AE%E7%AC%94%E8%AE%B0/" class="category-chain-item">外设协议笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/ESP32-S3/" class="print-no-link">#ESP32-S3</a>
+      
+        <a href="/tags/UART/" class="print-no-link">#UART</a>
+      
+        <a href="/tags/ESP-IDF/" class="print-no-link">#ESP-IDF</a>
+      
+        <a href="/tags/%E4%B8%B2%E5%8F%A3/" class="print-no-link">#串口</a>
+      
+        <a href="/tags/FIFO/" class="print-no-link">#FIFO</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/07/bus-03-uart-ringbuf/" title="外设协议笔记（三）：RX 环形缓冲开多大才够 —— 从丢 97.6% 到 0%">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">外设协议笔记（三）：RX 环形缓冲开多大才够 —— 从丢 97.6% 到 0%</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/03/bus-01-single-wire/" title="外设协议笔记（一）：一根线上的 0 和 1 —— WS2812 归零码实测">
+                        <span class="hidden-mobile">外设协议笔记（一）：一根线上的 0 和 1 —— WS2812 归零码实测</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

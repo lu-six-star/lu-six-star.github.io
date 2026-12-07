@@ -1,0 +1,976 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="这是「外设协议笔记」系列的开篇。这一篇不写控制器寄存器手册，只回答一个问题：只有一根数据线、没有时钟线，接收方凭什么知道现在传的是 0 还是 1？ 答案就藏在我刚接上的那块 ESP32-S3 开发板里——板子正在跑的 WS2812 彩灯固件，启动时会把编码时序原样打印到串口。 本轮没有烧录、没有擦除、没有改动任何固件，只做了三次只读操作：esptool chip-id、esptool flash">
+<meta property="og:type" content="article">
+<meta property="og:title" content="外设协议笔记（一）：一根线上的 0 和 1 —— WS2812 归零码实测">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/03/bus-01-single-wire/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="这是「外设协议笔记」系列的开篇。这一篇不写控制器寄存器手册，只回答一个问题：只有一根数据线、没有时钟线，接收方凭什么知道现在传的是 0 还是 1？ 答案就藏在我刚接上的那块 ESP32-S3 开发板里——板子正在跑的 WS2812 彩灯固件，启动时会把编码时序原样打印到串口。 本轮没有烧录、没有擦除、没有改动任何固件，只做了三次只读操作：esptool chip-id、esptool flash">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/bus-01-single-wire-cover.png">
+<meta property="article:published_time" content="2026-12-03T01:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-07T02:44:35.976Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="WS2812">
+<meta property="article:tag" content="RMT">
+<meta property="article:tag" content="ESP32-S3">
+<meta property="article:tag" content="单线协议">
+<meta property="article:tag" content="时序">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/bus-01-single-wire-cover.png">
+  
+  
+  
+  <title>外设协议笔记（一）：一根线上的 0 和 1 —— WS2812 归零码实测 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/bus-01-single-wire-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="外设协议笔记（一）：一根线上的 0 和 1 —— WS2812 归零码实测"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-03 09:30" pubdate>
+          2026年12月3日 上午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          7.9k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          67 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">外设协议笔记（一）：一根线上的 0 和 1 —— WS2812 归零码实测</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>这是「外设协议笔记」系列的开篇。这一篇不写控制器寄存器手册，只回答一个问题：<strong>只有一根数据线、没有时钟线，接收方凭什么知道现在传的是 0 还是 1？</strong> 答案就藏在我刚接上的那块 ESP32-S3 开发板里——板子正在跑的 WS2812 彩灯固件，启动时会把编码时序原样打印到串口。</p>
+<p>本轮<strong>没有烧录、没有擦除、没有改动任何固件</strong>，只做了三次只读操作：<code>esptool chip-id</code>、<code>esptool flash-id</code>、一次复位后抓启动日志。下文所有标注〔启动 Lxx〕〔探针 Lxx〕的数字，都能在 <code>esp32-lab/results/</code> 的两份原始日志里逐行查到。凡是<strong>资料值</strong>或<strong>由日志推算的值</strong>，一律单独标明，绝不混进实测数据。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="这个系列会写什么"><a href="#这个系列会写什么" class="headerlink" title="这个系列会写什么"></a>这个系列会写什么</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>一根线上的 0 和 1：WS2812 归零码实测</td>
+<td><strong>本篇</strong></td>
+</tr>
+<tr>
+<td>2</td>
+<td>UART：帧、波特率误差与内部回环</td>
+<td><a href="/2026/12/07/bus-02-uart-loopback/">已发布</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>RX 环形缓冲开多大才够：从丢 97.6% 到 0%</td>
+<td><a href="/2026/12/07/bus-03-uart-ringbuf/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>WS2812 时序自采：400&#x2F;850 ns 实测</td>
+<td><a href="/2026/12/07/bus-04-ws2812-selftiming/">已发布</a></td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>上表是路线而不是已发布清单，所以<strong>没有站内链接</strong>——不存在的页面不写死链，这是上一篇系列踩过的坑。系列写法固定：<strong>一个具体现象开场 → 协议层拆开 → 控制器只在「实测」一节出场 → 日志留档</strong>。</p>
+</blockquote>
+<h2 id="一、先把板子认清楚"><a href="#一、先把板子认清楚" class="headerlink" title="一、先把板子认清楚"></a>一、先把板子认清楚</h2><p>日志缩写约定，后文通用：</p>
+<ul>
+<li>〔探针 Lxx〕＝ <code>esp32-lab/results/2026-12-02-01-chip-probe.log</code> 第 xx 行</li>
+<li>〔启动 Lxx〕＝ <code>esp32-lab/results/2026-12-02-02-boot-ws2812.log</code> 第 xx 行</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>本次实测值</th>
+<th>日志位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>芯片</td>
+<td>ESP32-S3 (QFN56)，revision <strong>v0.2</strong></td>
+<td>〔探针 L14〕、〔启动 L12〕</td>
+</tr>
+<tr>
+<td>内核 &#x2F; 能力</td>
+<td>Dual Core + LP Core，<strong>240MHz</strong>，Embedded <strong>PSRAM 8MB</strong> (AP_3v3)</td>
+<td>〔探针 L15〕</td>
+</tr>
+<tr>
+<td>晶振</td>
+<td><strong>40MHz</strong></td>
+<td>〔探针 L16〕</td>
+</tr>
+<tr>
+<td>MAC</td>
+<td><code>3c:0f:02:d0:b3:44</code></td>
+<td>〔探针 L17〕</td>
+</tr>
+<tr>
+<td>Flash</td>
+<td>JEDEC <strong>68 &#x2F; 4018</strong>，detected size <strong>16MB</strong>，eFuse quad、3.3V</td>
+<td>〔探针 L47–51〕</td>
+</tr>
+<tr>
+<td>启动 Flash 参数</td>
+<td>Boot SPI Speed <strong>80MHz</strong>，SPI Mode <strong>DIO</strong>，SPI Flash Size <strong>16MB</strong></td>
+<td>〔启动 L13–15〕</td>
+</tr>
+<tr>
+<td>当前 CPU 主频</td>
+<td><strong>160000000 Hz</strong>（160MHz）</td>
+<td>〔启动 L31〕</td>
+</tr>
+<tr>
+<td>当前固件</td>
+<td><code>ws2812_led</code>，App version <strong>1</strong>，ESP-IDF <strong>v6.1.1</strong></td>
+<td>〔启动 L33、L34、L37〕</td>
+</tr>
+<tr>
+<td>固件编译时间</td>
+<td><strong>Dec 2 2026 13:49:31</strong>；二级 bootloader 13:50:46</td>
+<td>〔启动 L35、L11〕</td>
+</tr>
+<tr>
+<td>串口烧录口</td>
+<td>COM4（CH340，VID 1A86:7523）</td>
+<td>〔探针 L3〕</td>
+</tr>
+<tr>
+<td>抓取波特率</td>
+<td>115200（<strong>采集脚本设定值，不是芯片打印，日志里没有这个数</strong>）</td>
+<td>无</td>
+</tr>
+<tr>
+<td>板载彩灯</td>
+<td>GPIO <strong>48</strong>，LEDs <strong>1</strong>，Resolution <strong>20 MHz</strong></td>
+<td>〔启动 L55〕</td>
+</tr>
+</tbody></table>
+<p>启动日志节选（行号即归档文件行号）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs text"> 1 | ESP-ROM:esp32s3-20210327<br> 2 | Build:Mar 27 2021<br> 3 | rst:0x1 (POWERON),boot:0x28 (SPI_FAST_FLASH_BOOT)<br> 5 | mode:DIO, clock div:1<br> 9 | entry 0x403c88f8<br>10 | I (24) boot: ESP-IDF v6.1.1 2nd stage bootloader<br>13 | I (25) boot.esp32s3: Boot SPI Speed : 80MHz<br>15 | I (32) boot.esp32s3: SPI Flash Size : 16MB<br>27 | I (129) boot: Loaded app from partition at offset 0x10000<br>31 | I (145) cpu_start: cpu freq: 160000000 Hz<br>33 | I (150) app_init: Project name:     ws2812_led<br>35 | I (158) app_init: Compile time:     Dec  2 2026 13:49:31<br>37 | I (167) app_init: ESP-IDF:          v6.1.1<br>52 | I (259) main: WS2812 RGB LED Demo starting...<br>53 | I (259) ws2812: Bit0 symbol: level0=1 dur0=8 level1=0 dur1=17<br>54 | I (259) ws2812: Bit1 symbol: level0=1 dur0=17 level1=0 dur1=8<br>55 | I (269) ws2812: WS2812 initialized: GPIO=48, LEDs=1, Resolution=20 MHz<br></code></pre></td></tr></table></figure>
+
+<p>两个容易读错的地方，先说清楚：</p>
+<ol>
+<li><strong>240MHz 是芯片能力，160MHz 是这块板子此刻的实际配置</strong>〔探针 L15〕〔启动 L31〕。日志里两个数字同时存在，不是矛盾，是「能力 vs menuconfig 配置」的区别。</li>
+<li><strong>16MB Flash 和 8MB PSRAM 是两回事</strong>：前者是外挂 SPI Flash〔探针 L49〕，后者是芯片内嵌 PSRAM〔探针 L15〕。启动日志还给出 6 个 image segment 与分区表〔启动 L18–26〕，本文不展开，那是<a href="/2026/12/02/mcu-01-chip-map/">嵌入式学习笔记（一）</a>那类「芯片地图」的话题。</li>
+</ol>
+<p>顺带交代启动链路：ROM <code>esp32s3-20210327</code>〔启动 L1〕→ <code>rst:0x1 (POWERON)</code>〔启动 L3〕→ 二级 bootloader〔启动 L10〕→ 从 <code>0x10000</code> 加载 factory app〔启动 L20、L27〕→ <code>app_main()</code>〔启动 L51〕。这一串也是后面做「上电时序」实验的现成坐标。</p>
+<h2 id="二、没有时钟线，接收方怎么数-bit"><a href="#二、没有时钟线，接收方怎么数-bit" class="headerlink" title="二、没有时钟线，接收方怎么数 bit"></a>二、没有时钟线，接收方怎么数 bit</h2><p>先把三类常见做法摆在一起，才知道单线协议难在哪：</p>
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th>同步靠什么</th>
+<th>代表</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>独立时钟线</td>
+<td>主机给 CLK 边沿</td>
+<td>SPI、I2C</td>
+<td>多占一根线</td>
+</tr>
+<tr>
+<td>约定波特率</td>
+<td>双方各自计时，靠起始位对齐</td>
+<td>UART（见<a href="/2026/12/02/mcu-09-uart/">嵌入式学习笔记（九）</a>）</td>
+<td>两端时钟误差会累积，一帧不能太长</td>
+</tr>
+<tr>
+<td><strong>自定时编码</strong></td>
+<td><strong>每个 bit 自己带边沿，且周期固定</strong></td>
+<td>WS2812 归零码、1-Wire、曼彻斯特</td>
+<td>对高&#x2F;低电平宽度要求苛刻</td>
+</tr>
+</tbody></table>
+<p>WS2812 只有一根 DIN、没有 CLK，也没法靠”双方约定波特率”——因为它连起始位都没有，一串灯是<strong>逐颗接力</strong>的：第一颗灯吃走属于自己的 24 位，把剩下的位从 DOUT 原样转发给下一颗。所以编码必须满足两条：</p>
+<ul>
+<li><strong>每个 bit 的总时长固定</strong>，接收方只要看到”一段高 + 一段低”就知道一个 bit 结束了；</li>
+<li><strong>0 和 1 用高电平占比区分</strong>，而不是用绝对电平区分。</li>
+</ul>
+<p>这种”每 bit 都回到低电平”的编码叫<strong>归零码（RZ, Return-to-Zero）</strong>。名字听起来玄，其实就是：不管传 0 还是 1，一个 bit 结束时线一定是低的，低电平既是”分隔”也是”归零”。</p>
+<h2 id="三、日志里的四个数字，拆出完整波形"><a href="#三、日志里的四个数字，拆出完整波形" class="headerlink" title="三、日志里的四个数字，拆出完整波形"></a>三、日志里的四个数字，拆出完整波形</h2><p>这是本篇的核心。启动日志第 53–55 行把编码参数全打印出来了，<strong>这一节所有原始数字都来自这三行</strong>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">53 | I (259) ws2812: Bit0 symbol: level0=1 dur0=8 level1=0 dur1=17<br>54 | I (259) ws2812: Bit1 symbol: level0=1 dur0=17 level1=0 dur1=8<br>55 | I (269) ws2812: WS2812 initialized: GPIO=48, LEDs=1, Resolution=20 MHz<br></code></pre></td></tr></table></figure>
+
+<p>一行里五个字段的含义：<code>level0=1</code> 表示前半段是高电平，<code>dur0</code> 是前半段持续多少个 tick；<code>level1=0 dur1=...</code> 是后半段低电平及其 tick 数。也就是<strong>一个 bit &#x3D; 一个两段式 symbol</strong>。</p>
+<p>现在做唯一一步换算。<code>Resolution=20 MHz</code>〔启动 L55〕意味着一个 tick 是：</p>
+<figure class="highlight basic"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs basic"><span class="hljs-symbol">1 </span>/ <span class="hljs-number">20</span> MHz = <span class="hljs-number">0.05</span> µs = <span class="hljs-number">50</span> ns<br></code></pre></td></tr></table></figure>
+
+<p>把 <code>dur0</code>&#x2F;<code>dur1</code> 乘上去：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>前半段（高）</th>
+<th>后半段（低）</th>
+<th>合计周期</th>
+<th>高电平占空比</th>
+<th>日志来源</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Bit 0</strong></td>
+<td>8 tick &#x3D; <strong>400 ns</strong></td>
+<td>17 tick &#x3D; <strong>850 ns</strong></td>
+<td>25 tick &#x3D; <strong>1.25 µs</strong></td>
+<td>8&#x2F;25 &#x3D; <strong>32%</strong></td>
+<td>〔启动 L53〕</td>
+</tr>
+<tr>
+<td><strong>Bit 1</strong></td>
+<td>17 tick &#x3D; <strong>850 ns</strong></td>
+<td>8 tick &#x3D; <strong>400 ns</strong></td>
+<td>25 tick &#x3D; <strong>1.25 µs</strong></td>
+<td>17&#x2F;25 &#x3D; <strong>68%</strong></td>
+<td>〔启动 L54〕</td>
+</tr>
+</tbody></table>
+<p><img src="/images/bus-01-single-wire-timing.png" srcset="/img/loading.gif" lazyload alt="由 RMT 20MHz 分辨率换算出的 WS2812 归零码波形"></p>
+<p>三件事值得停下来看：</p>
+<ol>
+<li><strong>两个 bit 的总周期完全相同</strong>，都是 1.25 µs。所以接收方不需要知道”现在该第几位”，只要每个高电平上升沿开始计时、1.25 µs 后收工即可——这就是单线自定时的全部秘密。</li>
+<li><strong>0 和 1 只差占空比</strong>：32% 对 68%，一个”短高长低”，一个”长高短低”。误码不来自电平判错，而来自<strong>边沿时刻判错</strong>，这也是这类协议怕中断抖动的根本原因。</li>
+<li>参数写得<strong>完全对称</strong>（8&#x2F;17 与 17&#x2F;8），两段的和恒为 25。这不是巧合，是固件作者刻意让周期恒定的实现方式；后面第六节会看到，它和公开资料里的典型值并不完全一样。</li>
+</ol>
+<blockquote>
+<p>⚠️ <strong>口径说明</strong>：400 ns &#x2F; 850 ns &#x2F; 1.25 µs 是<strong>由日志里的 tick 数按 20MHz 分辨率换算出来的配置值</strong>，不是示波器或逻辑分析仪量到的线上真实电平时间。本轮没有接逻辑分析仪，硬件实际输出会有 GPIO 翻转延迟与时钟误差。能严格称为”实测”的只有日志里那几个整数：<code>8</code>、<code>17</code>、<code>20 MHz</code>、<code>GPIO=48</code>、<code>LEDs=1</code>。</p>
+</blockquote>
+<h2 id="四、从-bit-到帧：一帧多长，总线有多闲"><a href="#四、从-bit-到帧：一帧多长，总线有多闲" class="headerlink" title="四、从 bit 到帧：一帧多长，总线有多闲"></a>四、从 bit 到帧：一帧多长，总线有多闲</h2><p>WS2812 协议规定每颗灯收 <strong>24 bit</strong>（GRB 顺序，高位先发），收满后把后续数据转发给下一颗——<strong>24 这个数和 GRB 顺序来自公开资料，不是本次日志，日志里没有出现 24</strong>。若按资料值与日志换算值组合推算：</p>
+<figure class="highlight basic"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs basic"><span class="hljs-symbol">24 </span>bit × <span class="hljs-number">1.25</span> µs/bit = <span class="hljs-number">30</span> µs   （<span class="hljs-number">1</span> 颗灯，〔启动 L55〕LEDs=<span class="hljs-number">1</span>）<br></code></pre></td></tr></table></figure>
+
+<p>日志后半段还给了应用层节拍，这些是真正的时间戳实测值：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">58 | I (279)  main: Color: Red   (R=255 G=0 B=0)<br>59 | I (789)  main: Color: Green (R=0 G=255 B=0)<br>60 | I (1289) main: Color: Blue  (R=0 G=0 B=255)<br>...<br>74 | I (8289) main: Color: Red   (R=255 G=0 B=0)<br></code></pre></td></tr></table></figure>
+
+<ul>
+<li>相邻时间戳 <code>1289 − 789 = 500 ms</code>〔启动 L59→L60〕；从 L59 到 L74 共 15 个间隔、<code>8289 − 789 = 7500 ms</code>，平均正好 <strong>500 ms</strong>。</li>
+<li>唯独第一段 <code>789 − 279 = 510 ms</code>〔启动 L58→L59〕，多了 <strong>10 ms</strong>，可以看作首帧初始化开销。</li>
+<li>颜色序列按 Red → Green → Blue → Yellow → Cyan → Magenta → White → Off 循环〔启动 L58–65〕，第二轮从 L66 开始，到 L74 又回到 Red，8 种一循环与日志逐行对得上。</li>
+</ul>
+<p>于是有个挺有意思的量级对比：颜色每 <strong>500 ms</strong> 换一次〔启动 L59、L60〕，而真正占用数据线的只有约 <strong>30 µs</strong>（含资料值的推算）。也就是说这条线 <strong>99.994% 的时间是空闲低电平</strong>——这正是单线协议必须定义”复位码 &#x2F; 低电平超时”的原因：帧与帧之间靠一段足够长的低电平来分隔，而不是靠 CS 或起始位。</p>
+<blockquote>
+<p>⚠️ 复位码（RES）的时长、24 位帧结构、GRB 顺序、以及各段容差，<strong>日志里都没有</strong>。本轮固件启动日志只打印了 bit symbol 和分辨率，没有打印 reset symbol。本文不从日志推断它的数值，具体见第六节的资料对照与第八节的边界清单。</p>
+</blockquote>
+<h2 id="五、为什么这类协议需要硬件波形发生器"><a href="#五、为什么这类协议需要硬件波形发生器" class="headerlink" title="五、为什么这类协议需要硬件波形发生器"></a>五、为什么这类协议需要硬件波形发生器</h2><p>假如用最朴素的办法发一个 bit：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs c">GPIO_SET();   delay_ns(<span class="hljs-number">400</span>);<br>GPIO_CLR();   delay_ns(<span class="hljs-number">850</span>);<br></code></pre></td></tr></table></figure>
+
+<p>在标称 240MHz〔探针 L15〕、本板实际 160MHz〔启动 L31〕的双核芯片上，这段 <code>delay_ns</code> 会被中断、任务切换、Flash 取指、cache miss 拉长。而接收方只认 32% &#x2F; 68% 的占空比〔启动 L53–54〕，<strong>几百分纳秒的抖动就足以把 0 读成 1</strong>。更麻烦的是 24 bit 必须连续发，中间不能停——软件循环根本扛不住”连续 + 精确”。</p>
+<p>ESP32-S3 上对应的解法是 <strong>RMT（Remote Control）外设</strong>：把”电平 + 持续时间”打包成一个硬件 symbol，CPU 只需把 symbol 数组交给它，之后由硬件按 tick 精确翻转 GPIO，中断和任务切换不再影响波形。本机 IDF SDK 的 <code>examples/peripherals/rmt</code> 下有可复用例程，这是平台能力，不是本次日志内容。</p>
+<p><strong>证据边界要写清楚</strong>：日志里出现的是 <code>Bit0 symbol</code> &#x2F; <code>Bit1 symbol</code> &#x2F; <code>Resolution=20 MHz</code>〔启动 L53–55〕，<strong>没有出现 <code>RMT</code> 字样</strong>。字段命名与分辨率的说法和 ESP-IDF 的 RMT 驱动术语一致，所以本文按 RMT 解释，但严格说这是<strong>根据术语的推断</strong>；要坐实需要读这份固件的源码或反汇编，本轮没有做，也没有烧录权限。这一点在系列第四篇用自己编译的固件补上了：RMT 同脚自采，直接读到 400 &#x2F; 850 ns。</p>
+<p>对比一下另外两条路，能看出为什么”协议层”和”控制器层”要分开讲：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>谁决定 0&#x2F;1</th>
+<th>谁决定波形精度</th>
+<th>换芯片后要改什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>纯 GPIO bit-bang</td>
+<td>软件循环</td>
+<td>CPU 时序，最不可靠</td>
+<td>几乎全部重写</td>
+</tr>
+<tr>
+<td>RMT &#x2F; 专用外设</td>
+<td>软件填 symbol</td>
+<td>硬件 tick</td>
+<td>只换驱动配置，<strong>帧格式与占空比不变</strong></td>
+</tr>
+</tbody></table>
+<p>最后一句是这个系列想反复验证的事：<strong>协议是芯片无关的</strong>。同一组 8&#x2F;17 归零码，在 Cortex-M 上用定时器 + DMA 发，在 Xtensa LX7 上用 RMT 发，接收方看到的波形一样。</p>
+<h2 id="六、和公开资料对照（以下数字不是本次实测）"><a href="#六、和公开资料对照（以下数字不是本次实测）" class="headerlink" title="六、和公开资料对照（以下数字不是本次实测）"></a>六、和公开资料对照（以下数字不是本次实测）</h2><blockquote>
+<p>⚠️ <strong>本节整节都是公开资料里的典型值，日志里没有这些数字。</strong> 单独列出来只为说明固件为什么选了 8&#x2F;17，不要当成实测数据引用。</p>
+</blockquote>
+<p>WS2812B 数据手册给出的典型时序（单位 µs）：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>资料典型值</th>
+<th>本次固件配置换算值</th>
+<th>差异</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>T0H（0 码高）</td>
+<td>0.4 ± 0.15</td>
+<td>0.40〔启动 L53 换算〕</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>T0L（0 码低）</td>
+<td>0.85 ± 0.15</td>
+<td>0.85〔启动 L53 换算〕</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>T1H（1 码高）</td>
+<td>0.8 ± 0.15</td>
+<td>0.85〔启动 L54 换算〕</td>
+<td>+0.05，在容差内</td>
+</tr>
+<tr>
+<td>T1L（1 码低）</td>
+<td>0.45 ± 0.15</td>
+<td>0.40〔启动 L54 换算〕</td>
+<td>−0.05，在容差内</td>
+</tr>
+<tr>
+<td>复位码 RES</td>
+<td>&gt; 50</td>
+<td><strong>日志未打印</strong></td>
+<td>不推断</td>
+</tr>
+</tbody></table>
+<p>看得出固件作者没有照抄 0.8&#x2F;0.45，而是用了<strong>完全对称</strong>的 8&#x2F;17 与 17&#x2F;8：两个 bit 共用一组 tick 数，只是前后段对调。好处是代码里只需要定义两个 symbol、周期天然恒为 25 tick〔启动 L53–54〕，坏处是 1 码的高低比偏离典型值 0.05 µs——仍落在资料给的 ±0.15 µs 容差内。</p>
+<p>这是一个很典型的工程取舍：<strong>在协议容差范围内，优先换实现简洁性</strong>。</p>
+<h2 id="七、踩坑与边界：这篇哪些数字不能当实测"><a href="#七、踩坑与边界：这篇哪些数字不能当实测" class="headerlink" title="七、踩坑与边界：这篇哪些数字不能当实测"></a>七、踩坑与边界：这篇哪些数字不能当实测</h2><p>按系列惯例，把不能写成”实测”的部分全部摊开：</p>
+<ol>
+<li><strong>没有烧录、没有擦除、没有改固件</strong>。本轮只有 <code>chip-id</code>、<code>flash-id</code> 和复位抓日志三类只读操作〔探针 L7、L29〕，<code>ws2812_led</code> 仍是板子原来的程序〔启动 L33〕。所有数据都是”读”，不是”我写了个程序跑出来”。</li>
+<li><strong>没有波形测量</strong>。400 ns &#x2F; 850 ns 是 tick 换算值，不是线上真实电平时间；没有接逻辑分析仪，也没有用第二个 GPIO 采样回读。</li>
+<li><strong>日志没有 RMT 字样</strong>，第五节关于 RMT 的解释是术语推断；<code>examples/peripherals/rmt</code> 是本机 SDK 目录核查，不属于串口日志。</li>
+<li><strong>24 bit、GRB、复位码、±0.15 µs 容差全部来自公开资料</strong>，第六节已单独隔离，日志里查不到。</li>
+<li><strong>160MHz 不是 240MHz</strong>〔启动 L31〕〔探针 L15〕，别把芯片能力写成当前配置。</li>
+<li><strong>USB OTG 口未接入</strong>：双 Type-C 只接了串口那根，本机没有枚举到 Espressif 原生 USB（VID_303A），所以 USB 相关实验要等第二根线。</li>
+<li><strong>环境坑</strong>（本轮操作现象，不在两份归档日志内）：本机 Bash 通道访问串口被统一拦截（<code>PermissionError 13</code>），PowerShell 通道正常；<code>esptool</code> 走 PowerShell 通道执行。以后 <code>idf.py -p COMx flash monitor</code> 也要走 PowerShell。</li>
+<li>日志开头曾有上一轮输出的残留拼接，最终归档版本用 DTR&#x2F;RTS 复位重抓了一次，现在 76 行、ROM 头完整、无控制字符〔启动 L1〕。</li>
+</ol>
+<h2 id="八、小结"><a href="#八、小结" class="headerlink" title="八、小结"></a>八、小结</h2><ul>
+<li>单线协议不靠时钟线、也不靠波特率，靠<strong>「每 bit 固定周期 + 高电平占空比」</strong>自定时；WS2812 用 32% 与 68% 区分 0&#x2F;1〔启动 L53–54〕。</li>
+<li>一句 <code>Resolution=20 MHz</code>〔启动 L55〕就把抽象时序变成了可算的物理时间：1 tick &#x3D; 50 ns，8&#x2F;17 换算成 400&#x2F;850 ns，周期恒为 1.25 µs。</li>
+<li>参数对称（8&#x2F;17 与 17&#x2F;8）是工程取舍，不是协议强制；它让实现变简单，代价是 1 码比典型值偏 0.05 µs。</li>
+<li>这类协议对边沿抖动极敏感，所以控制器层普遍用硬件 symbol &#x2F; DMA 而不是软件延时；<strong>协议规则可迁移，波形发生器不可迁移</strong>。</li>
+<li>这一篇所有”实测”数字都能在两份日志里逐行查到；推算值和资料值全部单独标注。这是后续所有篇目的底线。</li>
+</ul>
+<h2 id="后续计划（尚未动笔，标题以发布为准）"><a href="#后续计划（尚未动笔，标题以发布为准）" class="headerlink" title="后续计划（尚未动笔，标题以发布为准）"></a>后续计划（尚未动笔，标题以发布为准）</h2><p>后续实际写成了三篇：<strong>UART 内部回环</strong>（不接一根线，跑波特率误差、FIFO 溢出与 3 Mbps 吞吐）→ <strong>RX 环形缓冲</strong>（丢包曲线，512B ring 配实时读任务也能 0 丢包）→ <strong>WS2812 时序自采</strong>（把本篇的换算值变成实测值）。原计划的 I2C &#x2F; SPI 需要外接线材，暂时不做，系列到此收尾。</p>
+<h2 id="参考资料与日志索引"><a href="#参考资料与日志索引" class="headerlink" title="参考资料与日志索引"></a>参考资料与日志索引</h2><ul>
+<li>本次实测原始日志（工作区 <code>esp32-lab/results/</code>）：<ul>
+<li><code>2026-12-02-01-chip-probe.log</code> —— <code>esptool v5.7.0</code> 的 <code>chip-id</code> &#x2F; <code>flash-id</code> stdout+stderr，55 行</li>
+<li><code>2026-12-02-02-boot-ws2812.log</code> —— COM4 @115200 复位后完整启动日志，76 行</li>
+</ul>
+</li>
+<li>复现命令（PowerShell 通道）：<figure class="highlight stylus"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs stylus">esptool<span class="hljs-selector-class">.exe</span> <span class="hljs-attr">--port</span> COM4 <span class="hljs-attr">--connect-attempts</span> <span class="hljs-number">1</span> chip-id<br>esptool<span class="hljs-selector-class">.exe</span> <span class="hljs-attr">--port</span> COM4 <span class="hljs-attr">--connect-attempts</span> <span class="hljs-number">1</span> flash-id<br></code></pre></td></tr></table></figure></li>
+<li>本机环境：ESP-IDF <code>C:\esp\v6.1.1\esp-idf</code>，esptool v5.7.0〔探针 L9〕</li>
+<li>公开资料（<strong>非本次实测</strong>）：Worldsemi WS2812B 数据手册时序表；Espressif ESP32-S3 技术参考手册 RMT 章节；ESP-IDF <code>examples/peripherals/rmt</code></li>
+</ul>
+<p>关键数字速查：</p>
+<table>
+<thead>
+<tr>
+<th>数字</th>
+<th>出处原文</th>
+<th>日志行</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>dur0=8 dur1=17</code></td>
+<td><code>Bit0 symbol: level0=1 dur0=8 level1=0 dur1=17</code></td>
+<td>〔启动 L53〕</td>
+</tr>
+<tr>
+<td><code>dur0=17 dur1=8</code></td>
+<td><code>Bit1 symbol: level0=1 dur0=17 level1=0 dur1=8</code></td>
+<td>〔启动 L54〕</td>
+</tr>
+<tr>
+<td><code>20 MHz</code></td>
+<td><code>WS2812 initialized: GPIO=48, LEDs=1, Resolution=20 MHz</code></td>
+<td>〔启动 L55〕</td>
+</tr>
+<tr>
+<td><code>160000000 Hz</code></td>
+<td><code>cpu_start: cpu freq: 160000000 Hz</code></td>
+<td>〔启动 L31〕</td>
+</tr>
+<tr>
+<td><code>16MB</code></td>
+<td><code>Detected flash size: 16MB</code></td>
+<td>〔探针 L49〕</td>
+</tr>
+<tr>
+<td><code>8MB</code></td>
+<td><code>Embedded PSRAM 8MB (AP_3v3)</code></td>
+<td>〔探针 L15〕</td>
+</tr>
+<tr>
+<td><code>v0.2</code></td>
+<td><code>Chip rev: v0.2</code></td>
+<td>〔启动 L40〕</td>
+</tr>
+<tr>
+<td><code>500 ms</code> 节拍</td>
+<td><code>I (789)</code> → <code>I (1289)</code> 两行 Color</td>
+<td>〔启动 L59、L60〕</td>
+</tr>
+</tbody></table>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%A4%96%E8%AE%BE%E5%8D%8F%E8%AE%AE%E7%AC%94%E8%AE%B0/" class="category-chain-item">外设协议笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/WS2812/" class="print-no-link">#WS2812</a>
+      
+        <a href="/tags/RMT/" class="print-no-link">#RMT</a>
+      
+        <a href="/tags/ESP32-S3/" class="print-no-link">#ESP32-S3</a>
+      
+        <a href="/tags/%E5%8D%95%E7%BA%BF%E5%8D%8F%E8%AE%AE/" class="print-no-link">#单线协议</a>
+      
+        <a href="/tags/%E6%97%B6%E5%BA%8F/" class="print-no-link">#时序</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/07/bus-02-uart-loopback/" title="外设协议笔记（二）：UART 帧、波特率误差与内部回环实测">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">外设协议笔记（二）：UART 帧、波特率误差与内部回环实测</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/02/mcu-12-appendix/" title="嵌入式学习笔记（十二）：附录，QEMU 实验包">
+                        <span class="hidden-mobile">嵌入式学习笔记（十二）：附录，QEMU 实验包</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
