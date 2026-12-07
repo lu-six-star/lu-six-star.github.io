@@ -1,0 +1,783 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="前三篇是动手：编 U-Boot、跑 Buildroot、用 bootz 把内核交出去。这一篇不复述命令，专门把“谁负责什么”讲清楚——因为启动链上的误解，往往比命令敲错更难查。文中的结构来自 QEMU 实验，原理部分属于公开资料，不涉及新的实测数字。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="嵌入式 Linux（四）：从 BootROM 到 init —— 一条启动链上每个程序到底负责什么">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/07/elinux-04-boot-chain/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="前三篇是动手：编 U-Boot、跑 Buildroot、用 bootz 把内核交出去。这一篇不复述命令，专门把“谁负责什么”讲清楚——因为启动链上的误解，往往比命令敲错更难查。文中的结构来自 QEMU 实验，原理部分属于公开资料，不涉及新的实测数字。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/elinux-04-boot-chain-cover.png">
+<meta property="article:published_time" content="2026-12-07T06:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-07T07:23:24.270Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="嵌入式Linux">
+<meta property="article:tag" content="BootROM">
+<meta property="article:tag" content="SPL">
+<meta property="article:tag" content="内核态">
+<meta property="article:tag" content="init">
+<meta property="article:tag" content="系统调用">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/elinux-04-boot-chain-cover.png">
+  
+  
+  
+  <title>嵌入式 Linux（四）：从 BootROM 到 init —— 一条启动链上每个程序到底负责什么 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/elinux-04-boot-chain-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="嵌入式 Linux（四）：从 BootROM 到 init —— 一条启动链上每个程序到底负责什么"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-07 14:00" pubdate>
+          2026年12月7日 下午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          3k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          25 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">嵌入式 Linux（四）：从 BootROM 到 init —— 一条启动链上每个程序到底负责什么</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>前三篇是动手：编 U-Boot、跑 Buildroot、用 <code>bootz</code> 把内核交出去。这一篇不复述命令，专门把“谁负责什么”讲清楚——因为启动链上的误解，往往比命令敲错更难查。文中的结构来自 QEMU 实验，原理部分属于公开资料，不涉及新的实测数字。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="系列导航"><a href="#系列导航" class="headerlink" title="系列导航"></a>系列导航</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>工具链 + U-Boot 编译与 QEMU 上电</td>
+<td><a href="/2026/12/07/elinux-01-uboot-build/">已发布</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Buildroot：一次编出内核和 rootfs</td>
+<td><a href="/2026/12/07/elinux-02-buildroot/">已发布</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>U-Boot 引导内核全链路</td>
+<td><a href="/2026/12/07/elinux-03-uboot-kernel/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>从 BootROM 到 init：每个程序负责什么</td>
+<td><strong>本篇</strong></td>
+</tr>
+<tr>
+<td>5</td>
+<td>系统裁剪：裁什么、为什么、能省多少</td>
+<td><a href="/2026/12/07/elinux-05-trimming/">已发布</a></td>
+</tr>
+</tbody></table>
+<h2 id="一、完整的链"><a href="#一、完整的链" class="headerlink" title="一、完整的链"></a>一、完整的链</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs text">BootROM（SoC 内固化，只读）<br>   ↓ 按拨码/strap 读第一段<br>片上 SRAM（很小，临时运行空间）<br>   ↓ 运行 SPL<br>SPL（初始化 DDR / PMIC / 时钟）<br>   ↓ 把 U-Boot proper 搬进 DRAM<br>U-Boot proper（串口、存储、网络、环境变量）<br>   ↓ 加载 kernel / dtb / initrd，填 bootargs<br>Linux 内核（解压、MMU、调度、中断、驱动 probe）<br>   ↓ 挂载 rootfs，exec /sbin/init<br>init（用户态 PID 1）<br>   ↓ fork/exec<br>服务、getty、shell、应用程序<br></code></pre></td></tr></table></figure>
+
+<h2 id="二、五个角色，各管一段"><a href="#二、五个角色，各管一段" class="headerlink" title="二、五个角色，各管一段"></a>二、五个角色，各管一段</h2><table>
+<thead>
+<tr>
+<th>角色</th>
+<th>运行位置</th>
+<th>主要职责</th>
+<th>交给下一层的东西</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BootROM</td>
+<td>SoC 内部 ROM</td>
+<td>按启动拨码选择介质，读出第一阶段</td>
+<td>一段可执行的 SPL&#x2F;引导头</td>
+</tr>
+<tr>
+<td>SPL</td>
+<td>片上 SRAM</td>
+<td>初始化 DDR、PMIC、时钟，搬 U-Boot</td>
+<td>已初始化的 DRAM + U-Boot proper</td>
+</tr>
+<tr>
+<td>U-Boot proper</td>
+<td>DRAM</td>
+<td>串口&#x2F;存储&#x2F;网络驱动、环境变量、加载镜像</td>
+<td>kernel、dtb、initrd、bootargs</td>
+</tr>
+<tr>
+<td>Linux 内核</td>
+<td>DRAM，内核态</td>
+<td>内存管理、调度、中断、驱动、文件系统</td>
+<td>挂载好的 rootfs + <code>/init</code></td>
+</tr>
+<tr>
+<td>init</td>
+<td>用户态，PID 1</td>
+<td>起服务、拉起 shell、回收孤儿进程</td>
+<td>运行中的用户态进程树</td>
+</tr>
+</tbody></table>
+<h3 id="容易混的三个点"><a href="#容易混的三个点" class="headerlink" title="容易混的三个点"></a>容易混的三个点</h3><ol>
+<li><strong>BootROM 不是 RAM。</strong> 它是芯片里固化的只读代码；旁边那块小 SRAM 才是 BootROM 搬运第一阶段的临时运行空间。</li>
+<li><strong>DDR 初始化通常不在 BootROM 里。</strong> 多数 SoC 由 SPL 完成；BootROM 只负责“按拨码找到下一段程序”。</li>
+<li><strong>U-Boot 不是“第一个程序”。</strong> 它前面至少还有 BootROM，很多板子还有 SPL。</li>
+</ol>
+<h2 id="三、四个常见误解"><a href="#三、四个常见误解" class="headerlink" title="三、四个常见误解"></a>三、四个常见误解</h2><h3 id="误解-1：设备树会“驱动”外设"><a href="#误解-1：设备树会“驱动”外设" class="headerlink" title="误解 1：设备树会“驱动”外设"></a>误解 1：设备树会“驱动”外设</h3><p>设备树只是<strong>硬件说明书</strong>：寄存器地址、中断号、时钟、引脚、<code>compatible</code> 字符串。真正干活的是驱动代码，驱动按 <code>compatible</code> 匹配后，从设备树里取资源再初始化硬件。</p>
+<p>而且一块板子有<strong>两份设备树</strong>：</p>
+<ul>
+<li>U-Boot 自己的 DT：这次实验里 <code>CONFIG_OF_EMBED=y</code>，直接编进了 <code>u-boot.bin</code></li>
+<li>内核的 DT：单独的 <code>vexpress-v2p-ca9.dtb</code>，由 U-Boot 通过 <code>bootz</code> 的第三个参数传给内核</li>
+</ul>
+<h3 id="误解-2：rootfs-是一个“程序”，和内核并排跑"><a href="#误解-2：rootfs-是一个“程序”，和内核并排跑" class="headerlink" title="误解 2：rootfs 是一个“程序”，和内核并排跑"></a>误解 2：rootfs 是一个“程序”，和内核并排跑</h3><p>rootfs 是<strong>数据</strong>：ext4 分区、squashfs 镜像，或者内存里的 initramfs。内核把它挂载起来，然后执行里面的 <code>/sbin/init</code> 或 <code>/init</code>。</p>
+<p>真正跑起来的是 <strong>init 这个用户态进程</strong>，不是“文件系统在跑”。rootfs 和内核不是两个并排的程序，而是“数据”和“管理数据的内核”。</p>
+<h3 id="误解-3：内核一直占着-CPU-在跑"><a href="#误解-3：内核一直占着-CPU-在跑" class="headerlink" title="误解 3：内核一直占着 CPU 在跑"></a>误解 3：内核一直占着 CPU 在跑</h3><p>内核常驻内存，但它是<strong>事件驱动</strong>的：中断来了、系统调用来了才执行。没有事件时，CPU 跑的是用户态进程或 idle。</p>
+<h3 id="误解-4：用户态“直接调用外设”"><a href="#误解-4：用户态“直接调用外设”" class="headerlink" title="误解 4：用户态“直接调用外设”"></a>误解 4：用户态“直接调用外设”</h3><p>用户态没有权限碰寄存器。它只能通过系统调用请求内核代劳。</p>
+<h2 id="四、一次串口输出，实际发生了什么"><a href="#四、一次串口输出，实际发生了什么" class="headerlink" title="四、一次串口输出，实际发生了什么"></a>四、一次串口输出，实际发生了什么</h2><p>用户程序执行：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs c">write(fd, <span class="hljs-string">&quot;hello\n&quot;</span>, <span class="hljs-number">6</span>);<br></code></pre></td></tr></table></figure>
+
+<p>真实路径是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs text">用户态（EL0 / ring 3）<br>  → libc 的 write 包装<br>  → 系统调用指令（ARM: svc，x86: syscall）<br>内核态（EL1 / ring 0）<br>  → 系统调用入口，按 fd 找到 tty 设备<br>  → tty 层 → 串口驱动<br>  → 写 UART 数据寄存器 / FIFO<br>  → 返回错误码或写入字节数<br>用户态<br>  → write 返回<br></code></pre></td></tr></table></figure>
+
+<p>接收方向反过来：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">UART 收到字节 → 触发中断<br>  → 内核 ISR 把数据放进缓冲区<br>  → 唤醒等待的进程<br>  → read() 返回，copy_to_user 把数据拷回用户态<br></code></pre></td></tr></table></figure>
+
+<p>所以“系统态把数据给回用户态”的本质是：<strong>系统调用返回 + 数据拷贝</strong>，不是内核主动“推送”。</p>
+<h2 id="五、为什么-Linux-不像单片机那么“实时”"><a href="#五、为什么-Linux-不像单片机那么“实时”" class="headerlink" title="五、为什么 Linux 不像单片机那么“实时”"></a>五、为什么 Linux 不像单片机那么“实时”</h2><p>裸机 MCU 的主循环是确定的：中断延迟、执行时间都能算出来。Linux 不是硬实时，主要因为：</p>
+<ul>
+<li>用户态进程要被调度器排队，何时拿到 CPU 不确定</li>
+<li>内核里有大量关中断&#x2F;关抢占的临界区</li>
+<li>缺页、缓存未命中会引入额外延迟</li>
+<li>中断可能被更高级中断抢占，或延后到软中断处理</li>
+</ul>
+<p>这不等于“不能做实时”。常见做法：</p>
+<ol>
+<li>用 <code>PREEMPT_RT</code> 补丁，把大部分临界区变成可抢占</li>
+<li>把硬实时任务放到 MCU&#x2F;RTOS 协处理器，Linux 只做管理和上报</li>
+<li>在 Linux 里用高优先级线程 + 实时调度策略，但仍有最坏情况</li>
+</ol>
+<p><strong>“标准 Linux 不是硬实时”是准确说法；“Linux 完全不能实时”是错的。</strong></p>
+<h2 id="六、init-与进程树"><a href="#六、init-与进程树" class="headerlink" title="六、init 与进程树"></a>六、init 与进程树</h2><p>内核挂载 rootfs 后，会执行第一个用户态程序：</p>
+<ul>
+<li>传统 sysvinit &#x2F; BusyBox init：读 <code>/etc/inittab</code></li>
+<li>systemd：也是 PID 1，按 unit 起服务</li>
+</ul>
+<p>之后的一切用户态进程都是它的后代：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">init (PID 1)<br> ├─ syslogd<br> ├─ crond<br> ├─ getty → login → shell<br> └─ 业务进程<br></code></pre></td></tr></table></figure>
+
+<p>PID 1 还负责回收孤儿进程、处理关机信号。所谓“init 生出很多小程序”，机制就是 <code>fork()</code> + <code>exec()</code>，不是线程。</p>
+<h2 id="七、回到-QEMU-实验对照"><a href="#七、回到-QEMU-实验对照" class="headerlink" title="七、回到 QEMU 实验对照"></a>七、回到 QEMU 实验对照</h2><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>对应结论</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bdinfo</code> 里的 <code>relocaddr</code></td>
+<td>U-Boot 把自己从加载地址搬到 DRAM 高位</td>
+</tr>
+<tr>
+<td><code>CONFIG_OF_EMBED=y</code></td>
+<td>U-Boot 的 DT 编进 <code>u-boot.bin</code>，和内核 dtb 是两份</td>
+</tr>
+<tr>
+<td>ext2 启动执行 <code>/sbin/init</code></td>
+<td>rootfs 在 <code>/dev/mmcblk0</code> 上，由内核挂载</td>
+</tr>
+<tr>
+<td>initramfs 启动执行 <code>/init</code></td>
+<td>rootfs 在内存里，解压后直接跑</td>
+</tr>
+<tr>
+<td>U-Boot 38400、内核 115200</td>
+<td>串口两端配置可以不同，QEMU 不节流；真机必须一致</td>
+</tr>
+<tr>
+<td><code>deferred probe pending</code></td>
+<td>驱动匹配到了设备，但依赖资源没就绪</td>
+</tr>
+</tbody></table>
+<h2 id="八、小结"><a href="#八、小结" class="headerlink" title="八、小结"></a>八、小结</h2><p>把这条链记住，比记住任何一条命令都有用：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">BootROM → SPL → U-Boot → 内核 → init → 用户进程<br></code></pre></td></tr></table></figure>
+
+<ul>
+<li><strong>U-Boot 是搬家公司</strong>：让内存可用，把内核和参数搬到正确位置。</li>
+<li><strong>内核是物业加保安</strong>：接管硬件，提供系统调用，管理进程和内存。</li>
+<li><strong>rootfs 是住户名单和工具箱</strong>：它是数据，不是程序。</li>
+<li><strong>init 是第一户住户</strong>：PID 1，负责把其他住户拉起来。</li>
+</ul>
+<p>下一篇换个角度：产品化时为什么一定要裁剪，裁掉的到底是什么，以及“保留不用”会带来哪些隐性成本。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li>ARM 架构异常级别与 Linux 启动：<a target="_blank" rel="noopener" href="https://docs.kernel.org/">https://docs.kernel.org/</a></li>
+<li>U-Boot 官方文档：<a target="_blank" rel="noopener" href="https://docs.u-boot.org/">https://docs.u-boot.org/</a></li>
+<li>QEMU vexpress 板型说明：<a target="_blank" rel="noopener" href="https://www.qemu.org/docs/master/system/arm/vexpress.html">https://www.qemu.org/docs/master/system/arm/vexpress.html</a></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F-Linux/" class="category-chain-item">嵌入式 Linux</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8FLinux/" class="print-no-link">#嵌入式Linux</a>
+      
+        <a href="/tags/BootROM/" class="print-no-link">#BootROM</a>
+      
+        <a href="/tags/SPL/" class="print-no-link">#SPL</a>
+      
+        <a href="/tags/%E5%86%85%E6%A0%B8%E6%80%81/" class="print-no-link">#内核态</a>
+      
+        <a href="/tags/init/" class="print-no-link">#init</a>
+      
+        <a href="/tags/%E7%B3%BB%E7%BB%9F%E8%B0%83%E7%94%A8/" class="print-no-link">#系统调用</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/07/elinux-05-trimming/" title="嵌入式 Linux（五）：系统裁剪 —— 裁什么、为什么裁、能省多少">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">嵌入式 Linux（五）：系统裁剪 —— 裁什么、为什么裁、能省多少</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/07/elinux-03-uboot-kernel/" title="嵌入式 Linux（三）：U-Boot 把内核交出去 —— fatload、bootz 与 initramfs 全链路">
+                        <span class="hidden-mobile">嵌入式 Linux（三）：U-Boot 把内核交出去 —— fatload、bootz 与 initramfs 全链路</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

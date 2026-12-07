@@ -210,6 +210,359 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/24/data_struct_09_stack_queue/" target="_self">
+          <img src="/images/data_struct-09-stackqueue.png" srcset="/img/loading.gif" lazyload alt="数据结构（九）：栈与队列 —— LIFO 与 FIFO 的工程实现">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/24/data_struct_09_stack_queue/" target="_self">
+          数据结构（九）：栈与队列 —— LIFO 与 FIFO 的工程实现
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/24/data_struct_09_stack_queue/" target="_self">
+        <div>
+          栈和队列是”受限的线性表”：只允许在一端操作，却换来 O(1) 的确定性。本篇实验重点是循环队列——5 格队列入满、出 2、再入 2，亲眼看 head&#x2F;tail 下标取模回绕（”60”落在了物理下标 0 上），以及 FreeRTOS 队列同源的”空&#x2F;满判断”问题。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-24 20:00" pubdate>
+              2026-11-24
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/DATA-STRUCT/" class="category-chain-item">DATA_STRUCT</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/C/">#C</a>
+            
+              <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">#数据结构</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/24/data_struct_08_dlist/" target="_self">
+          <img src="/images/data_struct-08-dlist.png" srcset="/img/loading.gif" lazyload alt="数据结构（八）：双向链表与循环链表 —— 哨兵节点">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/24/data_struct_08_dlist/" target="_self">
+          数据结构（八）：双向链表与循环链表 —— 哨兵节点
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/24/data_struct_08_dlist/" target="_self">
+        <div>
+          单链表的三个不爽：只能单向走、删除要找前驱、头节点是特例。解法：prev 指针 + 哨兵节点。本篇实测：带哨兵的双向链表删除不存在的元素也安全，反向遍历一步到位；循环链表走 12 步自动回绕——FreeRTOS 的 list.c 用的正是这套结构。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-24 14:00" pubdate>
+              2026-11-24
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/DATA-STRUCT/" class="category-chain-item">DATA_STRUCT</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/C/">#C</a>
+            
+              <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">#数据结构</a>
+            
+              <a href="/tags/%E9%93%BE%E8%A1%A8/">#链表</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/24/data_struct_07_slist/" target="_self">
+          <img src="/images/data_struct-07-slist.png" srcset="/img/loading.gif" lazyload alt="数据结构（七）：单链表 —— 指针串起来的散装节点">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/24/data_struct_07_slist/" target="_self">
+          数据结构（七）：单链表 —— 指针串起来的散装节点
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/24/data_struct_07_slist/" target="_self">
+        <div>
+          数组的痛点在上一篇已经实测：中间插入要整体搬家。链表反其道而行——每个节点独立 malloc、靠 next 指针牵手，插入删除只改指针。代价是失去随机访问。本篇完整实现头插&#x2F;尾插&#x2F;查找&#x2F;删除&#x2F;反转，全部实测输出。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-24 09:00" pubdate>
+              2026-11-24
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/DATA-STRUCT/" class="category-chain-item">DATA_STRUCT</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/C/">#C</a>
+            
+              <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">#数据结构</a>
+            
+              <a href="/tags/%E9%93%BE%E8%A1%A8/">#链表</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/23/data_struct_06_vector/" target="_self">
+          <img src="/images/data_struct-06-vector.png" srcset="/img/loading.gif" lazyload alt="数据结构（六）：数组与动态数组 —— 手写简易 vector">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/23/data_struct_06_vector/" target="_self">
+          数据结构（六）：数组与动态数组 —— 手写简易 vector
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/23/data_struct_06_vector/" target="_self">
+        <div>
+          静态数组大小编译期定死，运行期才知道要多少怎么办？答案就是”动态数组”——容量不够就翻倍扩容。本篇手写一个 40 行的简易 vector，连续 push 17 个元素，亲眼看它扩容四次、数据整体搬家，顺便理解为什么”扩容后旧指针全部失效”。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-23 20:00" pubdate>
+              2026-11-23
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/DATA-STRUCT/" class="category-chain-item">DATA_STRUCT</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/C/">#C</a>
+            
+              <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">#数据结构</a>
+            
+              <a href="/tags/%E5%86%85%E5%AD%98/">#内存</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/23/data_struct_05_struct_advanced/" target="_self">
+          <img src="/images/data_struct-05-advanced.png" srcset="/img/loading.gif" lazyload alt="数据结构（五）：结构体进阶 —— union、位域与柔性数组">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/23/data_struct_05_struct_advanced/" target="_self">
+          数据结构（五）：结构体进阶 —— union、位域与柔性数组
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/23/data_struct_05_struct_advanced/" target="_self">
+        <div>
+          结构体的三个”贴着内存做设计”的进阶工具：union 用一份内存看穿大小端（实测字节序 04 03 02 01）、位域把 4 个字段压进 16 bit（实测 0xEAAD）、柔性数组让”头部 + 变长数据”一次 malloc 搞定。全部真机实测。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-23 14:00" pubdate>
+              2026-11-23
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/DATA-STRUCT/" class="category-chain-item">DATA_STRUCT</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/C/">#C</a>
+            
+              <a href="/tags/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84/">#数据结构</a>
+            
+              <a href="/tags/%E5%86%85%E5%AD%98/">#内存</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
         <a href="/2026/11/23/data_struct_04_alignment/" target="_self">
           <img src="/images/data_struct-04-align.png" srcset="/img/loading.gif" lazyload alt="数据结构（四）：结构体内存对齐 —— padding 就在你眼皮底下">
         </a>
@@ -565,376 +918,11 @@
     </article>
   </div>
 
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/21/freertos-11-project/" target="_self">
-          <img src="/images/freertos-11-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（十一）：综合实战 —— 把 11 篇知识拼成一台采集系统">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/21/freertos-11-project/" target="_self">
-          FreeRTOS 学习笔记（十一）：综合实战 —— 把 11 篇知识拼成一台采集系统
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/21/freertos-11-project/" target="_self">
-        <div>
-          系列收官。前三篇我们攒齐了所有积木——周期采样、队列、事件组、软件定时器——这一篇把它们拼成一台完整的多任务数据采集系统：传感器任务每秒采样，处理任务做滑动均值滤波并触发超限报警，显示任务输出统计，软件定时器打心跳。13 秒实测日志 + 一次真实翻车复盘，然后给整个系列收个尾。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-21 14:00" pubdate>
-              2026-11-21
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
-            
-              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
-            
-              <a href="/tags/RTOS/">#RTOS</a>
-            
-              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/21/freertos-10-memory/" target="_self">
-          <img src="/images/freertos-10-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（十）：内存管理 —— heap_1 ~ heap_5 五种方案怎么选">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/21/freertos-10-memory/" target="_self">
-          FreeRTOS 学习笔记（十）：内存管理 —— heap_1 ~ heap_5 五种方案怎么选
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/21/freertos-10-memory/" target="_self">
-        <div>
-          configTOTAL_HEAP_SIZE 声明的 128KB，在系统启动后真正可用的只剩 128448 字节——剩下 2624 字节被谁花掉了？创建一个队列、一个任务各要多少字节？任务删除之后内存真的收回来了吗？本篇用两个水位计 API 把这些账全部实测清楚，并把 heap_1 ~ heap_5 五种堆方案的选型一次讲完。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-21 09:00" pubdate>
-              2026-11-21
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
-            
-              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
-            
-              <a href="/tags/RTOS/">#RTOS</a>
-            
-              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/20/freertos-09-timers/" target="_self">
-          <img src="/images/freertos-09-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（九）：软件定时器 —— 让回调按时到达">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/20/freertos-09-timers/" target="_self">
-          FreeRTOS 学习笔记（九）：软件定时器 —— 让回调按时到达
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/20/freertos-09-timers/" target="_self">
-        <div>
-          系统里总有十几个”每 N 秒干一次某事”的小闹钟：心跳、喂狗、日志轮转、状态上报。给每个闹钟开一个任务太奢侈——软件定时器用一个后台任务统管所有闹钟，到点替你执行回调。本篇有一个特别的看点：一个我们在写这个系列时真实踩到的坑——xTimerStart 放错位置，定时器静默失灵，一条日志都不出。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-20 20:00" pubdate>
-              2026-11-20
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
-            
-              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
-            
-              <a href="/tags/RTOS/">#RTOS</a>
-            
-              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/20/freertos-08-events-notifications/" target="_self">
-          <img src="/images/freertos-08-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（八）：事件组与任务通知 —— 更轻量的同步方式">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/20/freertos-08-events-notifications/" target="_self">
-          FreeRTOS 学习笔记（八）：事件组与任务通知 —— 更轻量的同步方式
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/20/freertos-08-events-notifications/" target="_self">
-        <div>
-          队列和信号量解决”传数据”和”通知一下”，但还有两类更细的需求：**”好几个条件都满足才开工”（多条件同步）和“就是叫你一声，顺带捎个 32 位数”**（点对点轻量通信）。前者归事件组，后者归任务通知——它们是 FreeRTOS 同步工具箱里最轻的两件。照例全部真机实测。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-20 14:00" pubdate>
-              2026-11-20
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
-            
-              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
-            
-              <a href="/tags/RTOS/">#RTOS</a>
-            
-              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/20/freertos-07-semaphores/" target="_self">
-          <img src="/images/freertos-07-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（七）：信号量与互斥量 —— 同步的艺术">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/20/freertos-07-semaphores/" target="_self">
-          FreeRTOS 学习笔记（七）：信号量与互斥量 —— 同步的艺术
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/20/freertos-07-semaphores/" target="_self">
-        <div>
-          信号量（Semaphore）和互斥量（Mutex）是 FreeRTOS 里最容易混用的两个对象：都能 Take&#x2F;Give，长得几乎一样。本篇用一组对照实验证明：**拿二值信号量当锁，会让高优先级任务多等 55%**——优先级反转不是教科书概念，是真的会被量出来的延迟。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-20 09:00" pubdate>
-              2026-11-20
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
-            
-              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
-            
-              <a href="/tags/RTOS/">#RTOS</a>
-            
-              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
 
 
   <nav aria-label="navigation">
     <span class="pagination" id="pagination">
-      <a class="extend prev" rel="prev" href="/page/3/#board"><i class="iconfont icon-arrowleft"></i></a><a class="page-number" href="/">1</a><a class="page-number" href="/page/2/#board">2</a><a class="page-number" href="/page/3/#board">3</a><span class="page-number current">4</span><a class="page-number" href="/page/5/#board">5</a><a class="page-number" href="/page/6/#board">6</a><a class="extend next" rel="next" href="/page/5/#board"><i class="iconfont icon-arrowright"></i></a>
+      <a class="extend prev" rel="prev" href="/page/3/#board"><i class="iconfont icon-arrowleft"></i></a><a class="page-number" href="/">1</a><a class="page-number" href="/page/2/#board">2</a><a class="page-number" href="/page/3/#board">3</a><span class="page-number current">4</span><a class="page-number" href="/page/5/#board">5</a><a class="page-number" href="/page/6/#board">6</a><a class="page-number" href="/page/7/#board">7</a><a class="extend next" rel="next" href="/page/5/#board"><i class="iconfont icon-arrowright"></i></a>
     </span>
   </nav>
 

@@ -210,6 +210,369 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/02/mcu-11-boot-step/" target="_self">
+          <img src="/images/mcu-11-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（十一）：单步看启动流程">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/02/mcu-11-boot-step/" target="_self">
+          嵌入式学习笔记（十一）：单步看启动流程
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/02/mcu-11-boot-step/" target="_self">
+        <div>
+          第四篇我们用反汇编逐条拆过启动流程：向量表 → 装 SP → 拷贝 .data → 清零 .bss → main。那时它只是纸面证据。这一篇在 QEMU 里设两个断点，让整个流程当场表演：断点 1 时 SRAM 里全是 0，断点 2 时 0x2026 0x1201 0x0a0b... 全部搬家到位。 纸面分析与运行证据，就此闭环。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-02 19:00" pubdate>
+              2026-12-02
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/QEMU/">#QEMU</a>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
+            
+              <a href="/tags/GDB/">#GDB</a>
+            
+              <a href="/tags/%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B/">#启动流程</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/02/mcu-10-gdb/" target="_self">
+          <img src="/images/mcu-10-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（十）：GDB 远程调试">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/02/mcu-10-gdb/" target="_self">
+          嵌入式学习笔记（十）：GDB 远程调试
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/02/mcu-10-gdb/" target="_self">
+        <div>
+          printf 只能告诉你结果，调试器才能让你亲眼看过程。这一篇把 arm-none-eabi-gdb 连上 QEMU 内置的 gdb server：在 uart_putc 设断点看它收到的第一个字符、用硬件观察点盯着 UART 数据寄存器被写的那一纳秒、用 backtrace 拍下完整调用栈。 全部会话实录来自真实调试，日志留档可复现——这就是”零硬件调试”的完整能力。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-02 18:00" pubdate>
+              2026-12-02
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/QEMU/">#QEMU</a>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
+            
+              <a href="/tags/GDB/">#GDB</a>
+            
+              <a href="/tags/%E8%B0%83%E8%AF%95/">#调试</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/02/mcu-09-uart/" target="_self">
+          <img src="/images/mcu-09-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（九）：UART 输出全链路">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/02/mcu-09-uart/" target="_self">
+          嵌入式学习笔记（九）：UART 输出全链路
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/02/mcu-09-uart/" target="_self">
+        <div>
+          上一篇的 semihosting 是调试捷径，真芯片上不存在。这一篇走真实芯片的路：直接往 CMSDK UART0 的寄存器逐字节写——先配 CTRL、再轮询 FR、最后写 DATA。这就是第一篇「点灯魔法数字」的完整版故事：往一个地址写数，外设真的动了。 输出被 QEMU 的 serial 后端接到宿主机文件里，全程不依赖任何调试通道。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-02 17:00" pubdate>
+              2026-12-02
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/QEMU/">#QEMU</a>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
+            
+              <a href="/tags/UART/">#UART</a>
+            
+              <a href="/tags/%E5%A4%96%E8%AE%BE/">#外设</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/02/mcu-08-qemu-boot/" target="_self">
+          <img src="/images/mcu-08-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（八）：零硬件真跑 QEMU">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/02/mcu-08-qemu-boot/" target="_self">
+          嵌入式学习笔记（八）：零硬件真跑 QEMU
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/02/mcu-08-qemu-boot/" target="_self">
+        <div>
+          架构主线（前六篇）全部是「编译 + 反汇编」的静态证据。有读者会问：不接硬件，这些程序到底能不能跑？答案是能——QEMU 11.1 里就有一颗虚拟的 Cortex-M4。 这一篇让裸机程序在虚拟芯片上真实运行：真实执行指令、真实走启动流程、真实把字符打到宿主机控制台，最后干净退出。从此这个系列有了「运行证据」。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-02 16:00" pubdate>
+              2026-12-02
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/QEMU/">#QEMU</a>
+            
+              <a href="/tags/ARM/">#ARM</a>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
+            
+              <a href="/tags/%E8%99%9A%E6%8B%9F%E5%8C%96/">#虚拟化</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/02/mcu-07-appendix/" target="_self">
+          <img src="/images/mcu-07-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（七）：附录，实验代码与反汇编日志">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/02/mcu-07-appendix/" target="_self">
+          嵌入式学习笔记（七）：附录，实验代码与反汇编日志
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/02/mcu-07-appendix/" target="_self">
+        <div>
+          这是系列收尾。前六篇把 Cortex-M 架构主线走了一遍：芯片地图、寄存器与双堆栈、内存映射与位带、启动流程、NVIC 中断、时钟与 SysTick——每一篇的”实测数据”都来自同一个地方：mcu-lab 实验库。 这一篇把 mcu-lab 全部摊开：六个实验的源码、一键编译脚本、所有反汇编日志的索引，以及”零硬件上手”的完整复现步骤。你只需要装好 arm-none-eabi-gcc，就能跟着
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-02 15:00" pubdate>
+              2026-12-02
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/ARM/">#ARM</a>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
+            
+              <a href="/tags/%E5%B7%A5%E5%85%B7%E9%93%BE/">#工具链</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
         <a href="/2026/12/02/mcu-06-clock-systick/" target="_self">
           <img src="/images/mcu-06-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（六）：时钟树与 SysTick 心跳">
         </a>
@@ -265,9 +628,9 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/Cortex-M/">#Cortex-M</a>
-            
               <a href="/tags/ARM/">#ARM</a>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
               <a href="/tags/%E6%97%B6%E9%92%9F/">#时钟</a>
             
@@ -338,9 +701,9 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/Cortex-M/">#Cortex-M</a>
-            
               <a href="/tags/ARM/">#ARM</a>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
               <a href="/tags/%E4%B8%AD%E6%96%AD/">#中断</a>
             
@@ -411,9 +774,9 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/Cortex-M/">#Cortex-M</a>
-            
               <a href="/tags/ARM/">#ARM</a>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
               <a href="/tags/%E5%90%AF%E5%8A%A8%E4%BB%A3%E7%A0%81/">#启动代码</a>
             
@@ -484,9 +847,9 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/Cortex-M/">#Cortex-M</a>
-            
               <a href="/tags/ARM/">#ARM</a>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
               <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
             
@@ -557,9 +920,9 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/Cortex-M/">#Cortex-M</a>
-            
               <a href="/tags/ARM/">#ARM</a>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
             
               <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
             
@@ -571,376 +934,11 @@
     </article>
   </div>
 
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/12/02/mcu-01-chip-map/" target="_self">
-          <img src="/images/mcu-01-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（一）：一颗芯片里到底有什么">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/02/mcu-01-chip-map/" target="_self">
-          嵌入式学习笔记（一）：一颗芯片里到底有什么
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/12/02/mcu-01-chip-map/" target="_self">
-        <div>
-          这是「嵌入式学习笔记」系列的开篇。这一篇解决所有嵌入式教程都默认你已经懂的问题：点灯代码里的 0x4001080C 到底是什么、为什么往一个”内存地址”写 1，板子上的灯就亮了——答案藏在芯片内部的四个区域：内核、总线、外设、存储。 本系列不开真机（硬件还在路上），但所有代码都用 arm-none-eabi-gcc 真实编译、objdump 真实反汇编。文章里贴的每一条汇编、每一个地址，都是编译
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-02 09:00" pubdate>
-              2026-12-02
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/Cortex-M/">#Cortex-M</a>
-            
-              <a href="/tags/ARM/">#ARM</a>
-            
-              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
-            
-              <a href="/tags/MCU/">#MCU</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/ssh-05-troubleshooting/" target="_self">
-          <img src="/images/ssh-05-cover.png" srcset="/img/loading.gif" lazyload alt="SSH 学习笔记（五）：登录故障排查清单，从 -vvv 日志一眼定位">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/26/ssh-05-troubleshooting/" target="_self">
-          SSH 学习笔记（五）：登录故障排查清单，从 -vvv 日志一眼定位
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/26/ssh-05-troubleshooting/" target="_self">
-        <div>
-          这是系列收尾。前四篇把登录的每一层都跑了一遍，也踩了一串真实的坑：私钥被拒收、主机密钥对不上、公钥不在白名单、config 优先级写错、跳板连不上、转发建不起来。它们在终端里的长相高度相似——一句 Permission denied，或者一段 Connection timed out——但根因完全不同，修法也完全不同。 这一篇把这些故障按 -vvv 日志的阶段重新整理成一张可逐条对照的清单：看到
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 16:45" pubdate>
-              2026-11-26
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/SSH-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">SSH 学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/SSH/">#SSH</a>
-            
-              <a href="/tags/OpenSSH/">#OpenSSH</a>
-            
-              <a href="/tags/%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5/">#故障排查</a>
-            
-              <a href="/tags/%E6%97%A5%E5%BF%97/">#日志</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/ssh-04-forwarding/" target="_self">
-          <img src="/images/ssh-04-cover.png" srcset="/img/loading.gif" lazyload alt="SSH 学习笔记（四）：端口转发，-L / -R / -D 到底转发的是什么">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/26/ssh-04-forwarding/" target="_self">
-          SSH 学习笔记（四）：端口转发，-L / -R / -D 到底转发的是什么
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/26/ssh-04-forwarding/" target="_self">
-        <div>
-          连上一台服务器之后，SSH 能干的远不止敲命令。它还能在加密通道里”搬运”端口：把内网才有的服务搬到本地访问，把本地服务暴露到远程，甚至开一个代理让所有流量从远程出去。这就是端口转发，三个参数 -L、-R、-D 经常被背下来却没真正理解。 这一篇不背概念，直接在本机起靶机，把三种转发各跑一遍，用 curl 验证每一条隧道真的通了，再从 -vvv 日志里看清楚每种转发到底是谁在监听端口、谁去连目标
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 16:30" pubdate>
-              2026-11-26
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/SSH-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">SSH 学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/SSH/">#SSH</a>
-            
-              <a href="/tags/OpenSSH/">#OpenSSH</a>
-            
-              <a href="/tags/%E7%AB%AF%E5%8F%A3%E8%BD%AC%E5%8F%91/">#端口转发</a>
-            
-              <a href="/tags/%E9%9A%A7%E9%81%93/">#隧道</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/ssh-03-config/" target="_self">
-          <img src="/images/ssh-03-cover.png" srcset="/img/loading.gif" lazyload alt="SSH 学习笔记（三）：把一长串参数变成 ssh lab，顺带搞定跳板机">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/26/ssh-03-config/" target="_self">
-          SSH 学习笔记（三）：把一长串参数变成 ssh lab，顺带搞定跳板机
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/26/ssh-03-config/" target="_self">
-        <div>
-          上篇把免密登录跑通了，但命令也越敲越长：ssh -i ~/.ssh/lab_ed25519 -p 2222 -o StrictHostKeyChecking=accept-new chris@127.0.0.1。每次都要从历史里翻，换台机器、加个跳板，参数又得重排。 这一篇就干一件事：把这一长串收进 ~/.ssh/config，让 ssh lab 一条命令搞定。顺带把两个最容易踩的坑踩给你看——
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 16:15" pubdate>
-              2026-11-26
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/SSH-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">SSH 学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/SSH/">#SSH</a>
-            
-              <a href="/tags/OpenSSH/">#OpenSSH</a>
-            
-              <a href="/tags/config/">#config</a>
-            
-              <a href="/tags/%E8%B7%B3%E6%9D%BF%E6%9C%BA/">#跳板机</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/26/ssh-02-keys/" target="_self">
-          <img src="/images/ssh-02-cover.png" srcset="/img/loading.gif" lazyload alt="SSH 学习笔记（二）：authorized_keys 的门禁、ssh-agent 与真正的免密登录">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/26/ssh-02-keys/" target="_self">
-          SSH 学习笔记（二）：authorized_keys 的门禁、ssh-agent 与真正的免密登录
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/26/ssh-02-keys/" target="_self">
-        <div>
-          上一篇把一次登录从头到尾跑了一遍，最后配好了公钥登录。但真把公钥登录用起来，问题才刚开始：这把钥匙能不能只管一件事——比如只允许跑 rsync、不许开 shell？能不能只允许某台机器用它？私钥设了 passphrase 之后，难道每次都要输一遍？ 这些问题的答案，全部藏在 authorized_keys 那一行文本里，以及一个叫 ssh-agent 的小进程里。本篇继续用同一套本机靶机，5 个
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 16:00" pubdate>
-              2026-11-26
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/SSH-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">SSH 学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/SSH/">#SSH</a>
-            
-              <a href="/tags/OpenSSH/">#OpenSSH</a>
-            
-              <a href="/tags/authorized-keys/">#authorized_keys</a>
-            
-              <a href="/tags/ssh-agent/">#ssh-agent</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
 
 
   <nav aria-label="navigation">
     <span class="pagination" id="pagination">
-      <a class="extend prev" rel="prev" href="/"><i class="iconfont icon-arrowleft"></i></a><a class="page-number" href="/">1</a><span class="page-number current">2</span><a class="page-number" href="/page/3/#board">3</a><a class="page-number" href="/page/4/#board">4</a><span class="space">&hellip;</span><a class="page-number" href="/page/6/#board">6</a><a class="extend next" rel="next" href="/page/3/#board"><i class="iconfont icon-arrowright"></i></a>
+      <a class="extend prev" rel="prev" href="/"><i class="iconfont icon-arrowleft"></i></a><a class="page-number" href="/">1</a><span class="page-number current">2</span><a class="page-number" href="/page/3/#board">3</a><a class="page-number" href="/page/4/#board">4</a><span class="space">&hellip;</span><a class="page-number" href="/page/7/#board">7</a><a class="extend next" rel="next" href="/page/3/#board"><i class="iconfont icon-arrowright"></i></a>
     </span>
   </nav>
 

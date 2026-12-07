@@ -19,16 +19,16 @@
     <meta name="description" content="上一篇留了个尾巴：921600 波特率下灌 4 KB，ring buffer 只给 512 字节，结果丢了 85%。当时说”下一篇专门解决它”。这一篇就把 rx_buffer_size 从 256 一路扫到 32768，把丢包率打成一条曲线；再验证一个更省的方案——ring 不用加大，只要有人及时读。顺带把一个流传很广的说法证伪：ESP-IDF 的 UART 驱动，其实没有 DMA。">
 <meta property="og:type" content="article">
 <meta property="og:title" content="外设协议笔记（三）：RX 环形缓冲开多大才够 —— 从丢 97.6% 到 0%">
-<meta property="og:url" content="https://lu-six-star.github.io/2026/12/07/bus-03-uart-ringbuf/index.html">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/03/bus-03-uart-ringbuf/index.html">
 <meta property="og:site_name" content="星橙点点">
 <meta property="og:description" content="上一篇留了个尾巴：921600 波特率下灌 4 KB，ring buffer 只给 512 字节，结果丢了 85%。当时说”下一篇专门解决它”。这一篇就把 rx_buffer_size 从 256 一路扫到 32768，把丢包率打成一条曲线；再验证一个更省的方案——ring 不用加大，只要有人及时读。顺带把一个流传很广的说法证伪：ESP-IDF 的 UART 驱动，其实没有 DMA。">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://lu-six-star.github.io/images/bus-03-uart-ringbuf-cover.png">
-<meta property="article:published_time" content="2026-12-07T10:20:00.000Z">
-<meta property="article:modified_time" content="2026-12-07T02:44:17.714Z">
+<meta property="article:published_time" content="2026-12-03T10:20:00.000Z">
+<meta property="article:modified_time" content="2026-12-07T08:30:34.417Z">
 <meta property="article:author" content="Chris">
-<meta property="article:tag" content="ESP32-S3">
 <meta property="article:tag" content="UART">
+<meta property="article:tag" content="ESP32-S3">
 <meta property="article:tag" content="ESP-IDF">
 <meta property="article:tag" content="FIFO">
 <meta property="article:tag" content="环形缓冲">
@@ -202,8 +202,8 @@
     
       <span class="post-meta">
         <i class="iconfont icon-date-fill" aria-hidden="true"></i>
-        <time datetime="2026-12-07 18:20" pubdate>
-          2026年12月7日 晚上
+        <time datetime="2026-12-03 18:20" pubdate>
+          2026年12月3日 晚上
         </time>
       </span>
     
@@ -612,9 +612,9 @@
     <div class="post-meta">
       <i class="iconfont icon-tags"></i>
       
-        <a href="/tags/ESP32-S3/" class="print-no-link">#ESP32-S3</a>
-      
         <a href="/tags/UART/" class="print-no-link">#UART</a>
+      
+        <a href="/tags/ESP32-S3/" class="print-no-link">#ESP32-S3</a>
       
         <a href="/tags/ESP-IDF/" class="print-no-link">#ESP-IDF</a>
       
@@ -634,7 +634,7 @@
                   <article class="post-prev col-6">
                     
                     
-                      <a href="/2026/12/07/bus-04-ws2812-selftiming/" title="外设协议笔记（四）：WS2812 时序实测 —— 400/850 ns 是采回来的，不是算的">
+                      <a href="/2026/12/03/bus-04-ws2812-selftiming/" title="外设协议笔记（四）：WS2812 时序实测 —— 400/850 ns 是采回来的，不是算的">
                         <i class="iconfont icon-arrowleft"></i>
                         <span class="hidden-mobile">外设协议笔记（四）：WS2812 时序实测 —— 400/850 ns 是采回来的，不是算的</span>
                         <span class="visible-mobile">上一篇</span>
@@ -644,7 +644,7 @@
                   <article class="post-next col-6">
                     
                     
-                      <a href="/2026/12/07/bus-02-uart-loopback/" title="外设协议笔记（二）：UART 帧、波特率误差与内部回环实测">
+                      <a href="/2026/12/03/bus-02-uart-loopback/" title="外设协议笔记（二）：UART 帧、波特率误差与内部回环实测">
                         <span class="hidden-mobile">外设协议笔记（二）：UART 帧、波特率误差与内部回环实测</span>
                         <span class="visible-mobile">下一篇</span>
                         <i class="iconfont icon-arrowright"></i>

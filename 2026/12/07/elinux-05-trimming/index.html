@@ -1,0 +1,956 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="“裁剪”不是一条命令，也不是装完系统再 rm 几个目录。它是在构建时做选择：U-Boot 留哪些功能、内核编哪些驱动、rootfs 用哪套用户态、开机起哪些服务。这篇把“裁什么、为什么裁、能省多少、保留不裁有什么影响”一次讲清楚。文中的体积区间是经验量级，只有标注“本机实测”的数字才来自这套 QEMU 环境。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="嵌入式 Linux（五）：系统裁剪 —— 裁什么、为什么裁、能省多少">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/07/elinux-05-trimming/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="“裁剪”不是一条命令，也不是装完系统再 rm 几个目录。它是在构建时做选择：U-Boot 留哪些功能、内核编哪些驱动、rootfs 用哪套用户态、开机起哪些服务。这篇把“裁什么、为什么裁、能省多少、保留不裁有什么影响”一次讲清楚。文中的体积区间是经验量级，只有标注“本机实测”的数字才来自这套 QEMU 环境。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/elinux-05-trimming-cover.png">
+<meta property="article:published_time" content="2026-12-07T06:10:00.000Z">
+<meta property="article:modified_time" content="2026-12-07T07:23:44.219Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="嵌入式Linux">
+<meta property="article:tag" content="系统裁剪">
+<meta property="article:tag" content="BusyBox">
+<meta property="article:tag" content="内核配置">
+<meta property="article:tag" content="rootfs">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/elinux-05-trimming-cover.png">
+  
+  
+  
+  <title>嵌入式 Linux（五）：系统裁剪 —— 裁什么、为什么裁、能省多少 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/elinux-05-trimming-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="嵌入式 Linux（五）：系统裁剪 —— 裁什么、为什么裁、能省多少"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-07 14:10" pubdate>
+          2026年12月7日 下午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          4k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          34 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">嵌入式 Linux（五）：系统裁剪 —— 裁什么、为什么裁、能省多少</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>“裁剪”不是一条命令，也不是装完系统再 <code>rm</code> 几个目录。它是在构建时做选择：U-Boot 留哪些功能、内核编哪些驱动、rootfs 用哪套用户态、开机起哪些服务。这篇把“裁什么、为什么裁、能省多少、保留不裁有什么影响”一次讲清楚。文中的体积区间是经验量级，只有标注“本机实测”的数字才来自这套 QEMU 环境。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="系列导航"><a href="#系列导航" class="headerlink" title="系列导航"></a>系列导航</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>工具链 + U-Boot 编译与 QEMU 上电</td>
+<td><a href="/2026/12/07/elinux-01-uboot-build/">已发布</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Buildroot：一次编出内核和 rootfs</td>
+<td><a href="/2026/12/07/elinux-02-buildroot/">已发布</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>U-Boot 引导内核全链路</td>
+<td><a href="/2026/12/07/elinux-03-uboot-kernel/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>从 BootROM 到 init：每个程序负责什么</td>
+<td><a href="/2026/12/07/elinux-04-boot-chain/">已发布</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>系统裁剪：裁什么、为什么、能省多少</td>
+<td><strong>本篇</strong></td>
+</tr>
+</tbody></table>
+<h2 id="一、裁剪到底是什么"><a href="#一、裁剪到底是什么" class="headerlink" title="一、裁剪到底是什么"></a>一、裁剪到底是什么</h2><p>一句话：<strong>从通用系统里去掉产品用不到的东西，缩到刚好满足功能的最小集合。</strong></p>
+<p>关键区别在于“在哪里做选择”：</p>
+<table>
+<thead>
+<tr>
+<th>做法</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>装完 Ubuntu 再 <code>rm -rf</code> 一堆目录</td>
+<td>容易留下依赖、启动脚本、动态库，表面小了，一跑就缺东西</td>
+</tr>
+<tr>
+<td>构建时用 defconfig &#x2F; menuconfig 选择</td>
+<td>依赖闭合、可复现，镜像里没有的东西就是真的没有</td>
+</tr>
+</tbody></table>
+<p>所以裁剪的正确姿势是<strong>改配置、重新构建</strong>，而不是在生产镜像里手工删文件。</p>
+<h2 id="二、裁哪四层"><a href="#二、裁哪四层" class="headerlink" title="二、裁哪四层"></a>二、裁哪四层</h2><p><img src="/images/elinux-05-trim-layers.png" srcset="/img/loading.gif" lazyload alt="系统裁剪的四层与 Flash/RAM 收益"></p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>具体裁什么</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>U-Boot</td>
+<td>不用的命令、驱动、文件系统、网络协议</td>
+<td>不从网络启动就关 PXE&#x2F;TFTP&#x2F;DHCP；不用 USB 升级就关 USB&#x2F;fastboot</td>
+</tr>
+<tr>
+<td>内核</td>
+<td>无关驱动、子系统、文件系统、调试设施</td>
+<td>关 <code>CONFIG_SND</code>、<code>CONFIG_DRM</code>、<code>CONFIG_BT</code>、<code>CONFIG_WLAN</code>、<code>CONFIG_NFS_FS</code></td>
+</tr>
+<tr>
+<td>rootfs</td>
+<td>大件用户态、文档、locale、包管理器</td>
+<td>coreutils → BusyBox、systemd → BusyBox init、glibc → musl</td>
+</tr>
+<tr>
+<td>服务</td>
+<td>开机自启的 daemon、多余控制台</td>
+<td>关 ssh&#x2F;telnet&#x2F;avahi&#x2F;cron，多串口只留一个 getty</td>
+</tr>
+</tbody></table>
+<h3 id="内核里最常动的几类"><a href="#内核里最常动的几类" class="headerlink" title="内核里最常动的几类"></a>内核里最常动的几类</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">CONFIG_DEBUG_INFO=n          # 只影响构建机上的 vmlinux，不影响 zImage<br>CONFIG_SND=n                 # 没有声卡<br>CONFIG_DRM=n                 # 没有显示<br>CONFIG_BT=n / CONFIG_WLAN=n  # 没有蓝牙/无线<br>CONFIG_USB_*=n               # 没有 USB 主机或设备<br>CONFIG_NFS_FS=n / CIFS=n     # rootfs 不走网络<br>CONFIG_FTRACE=n / PERF_EVENTS=n  # 量产可关，但建议留最小排障通道<br></code></pre></td></tr></table></figure>
+
+<p><code>make localmodconfig</code> 可以按当前加载的模块反推配置，把几万项砍到几百项。交叉编译环境要谨慎使用，最好在目标板或同配置环境里生成。</p>
+<h3 id="rootfs-里最常动的几类"><a href="#rootfs-里最常动的几类" class="headerlink" title="rootfs 里最常动的几类"></a>rootfs 里最常动的几类</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">GNU coreutils  → BusyBox（一个二进制 + 符号链接）<br>systemd        → BusyBox init / sysvinit<br>glibc          → musl / uClibc<br>/usr/share/doc、man、info、多余 locale  → 全部不要<br>apt/dpkg + 索引缓存 → 不要，升级走整包或 A/B<br>Python / Perl  → 不需要就不装<br>调试符号       → strip，符号表单独归档<br></code></pre></td></tr></table></figure>
+
+<h2 id="三、裁剪的目的：Flash-和-RAM-要分开算"><a href="#三、裁剪的目的：Flash-和-RAM-要分开算" class="headerlink" title="三、裁剪的目的：Flash 和 RAM 要分开算"></a>三、裁剪的目的：Flash 和 RAM 要分开算</h2><p>两个都省，但机制完全不同。</p>
+<table>
+<thead>
+<tr>
+<th>裁剪动作</th>
+<th>省 Flash</th>
+<th>省 RAM</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>删文档、locale、man</td>
+<td>明显</td>
+<td>几乎不省</td>
+<td>文件躺在 Flash 里，不读就不占内存</td>
+</tr>
+<tr>
+<td>BusyBox 替代 coreutils</td>
+<td>明显</td>
+<td>略省</td>
+<td>少一批进程和二进制页</td>
+</tr>
+<tr>
+<td>systemd → BusyBox init</td>
+<td>很明显</td>
+<td>很明显</td>
+<td>systemd&#x2F;dbus&#x2F;journald 常驻内存</td>
+</tr>
+<tr>
+<td>glibc → musl</td>
+<td>明显</td>
+<td>略省</td>
+<td>共享库映射页变少</td>
+</tr>
+<tr>
+<td>内核关无关驱动</td>
+<td>一些</td>
+<td>一些</td>
+<td>省 <code>.data/.bss</code> 和运行时分配</td>
+</tr>
+<tr>
+<td>去 ftrace&#x2F;perf</td>
+<td>少量</td>
+<td>明显</td>
+<td>跟踪缓冲区是实打实的 RAM</td>
+</tr>
+<tr>
+<td>二进制 <code>strip</code></td>
+<td>明显</td>
+<td>不省</td>
+<td>符号根本不加载</td>
+</tr>
+<tr>
+<td>内核 <code>DEBUG_INFO=n</code></td>
+<td><strong>不省镜像</strong></td>
+<td>不省</td>
+<td><code>zImage</code> 本来就不带调试信息</td>
+</tr>
+</tbody></table>
+<h3 id="两个反直觉点"><a href="#两个反直觉点" class="headerlink" title="两个反直觉点"></a>两个反直觉点</h3><ol>
+<li><p><strong>删 rootfs 文件不等于省 RAM。</strong><br>文件在 ext4&#x2F;squashfs 上时，不读就不占内存；读过的页缓存在内存压力下可回收。只有用 <strong>initramfs</strong> 时，rootfs 整个在内存里，删文件才直接省 RAM。</p>
+</li>
+<li><p><strong><code>CONFIG_DEBUG_INFO</code> 不省板子资源。</strong><br>它只让构建目录里的 <code>vmlinux</code> 变大，<code>objcopy</code> 生成 <code>zImage</code> 时调试信息已经被剥离。裁它是为了省构建磁盘和加快链接。</p>
+</li>
+</ol>
+<p>真正省 RAM 的动作，按效果排序：</p>
+<ol>
+<li>去掉常驻服务：systemd、journald、dbus、avahi、ssh、cron</li>
+<li>关内核跟踪设施：ftrace、perf、kprobes、大量 <code>printk</code> 缓冲</li>
+<li>关不用的内核子系统：netfilter、IPv6、bridge、蓝牙、无线</li>
+<li>减少进程数</li>
+<li>少用重量级运行时：Python、Java、Node</li>
+<li>用 initramfs 时直接裁 rootfs 内容</li>
+</ol>
+<h2 id="四、能省多少：先看量级"><a href="#四、能省多少：先看量级" class="headerlink" title="四、能省多少：先看量级"></a>四、能省多少：先看量级</h2><p>以下是<strong>经验量级</strong>，用于判断方向，不是这套 QEMU 环境的实测：</p>
+<table>
+<thead>
+<tr>
+<th>形态</th>
+<th>rootfs</th>
+<th>内核镜像</th>
+<th>常驻内存</th>
+<th>启动到 shell</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ubuntu Server 通用系统</td>
+<td>1.5–2.5 GB</td>
+<td>8–15 MB</td>
+<td>150–400 MB</td>
+<td>10–30 s</td>
+</tr>
+<tr>
+<td>Debian 最小系统</td>
+<td>300–600 MB</td>
+<td>4–8 MB</td>
+<td>50–120 MB</td>
+<td>5–15 s</td>
+</tr>
+<tr>
+<td>Buildroot + BusyBox</td>
+<td>2–30 MB</td>
+<td>1.5–4 MB</td>
+<td>10–30 MB</td>
+<td>1–3 s</td>
+</tr>
+</tbody></table>
+<p>单项动作的典型收益：</p>
+<table>
+<thead>
+<tr>
+<th>动作</th>
+<th>Flash</th>
+<th>RAM</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>去 systemd&#x2F;journald&#x2F;dbus</td>
+<td>几十 MB</td>
+<td>10–40 MB</td>
+</tr>
+<tr>
+<td>coreutils → BusyBox</td>
+<td>20–60 MB</td>
+<td>少量</td>
+</tr>
+<tr>
+<td>glibc → musl</td>
+<td>1–3 MB</td>
+<td>少量</td>
+</tr>
+<tr>
+<td>内核去无关驱动&#x2F;子系统</td>
+<td>1–3 MB</td>
+<td>几 MB 到十几 MB</td>
+</tr>
+<tr>
+<td>去 ftrace&#x2F;perf</td>
+<td>少量</td>
+<td>几 MB</td>
+</tr>
+<tr>
+<td>二进制 strip</td>
+<td>10–30%</td>
+<td>不省</td>
+</tr>
+</tbody></table>
+<h3 id="本机实测锚点"><a href="#本机实测锚点" class="headerlink" title="本机实测锚点"></a>本机实测锚点</h3><p>这套 QEMU 系统本身就是裁剪过的：</p>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>实测值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>zImage</code></td>
+<td>6202768 B（约 5.9 MiB）</td>
+</tr>
+<tr>
+<td>rootfs 分区</td>
+<td>58.7M</td>
+</tr>
+<tr>
+<td>rootfs 实际占用</td>
+<td>3.5M（6%）</td>
+</tr>
+<tr>
+<td>用户态</td>
+<td>BusyBox 1.38.0</td>
+</tr>
+<tr>
+<td>init 系统</td>
+<td>BusyBox init，没有 systemd</td>
+</tr>
+<tr>
+<td>包管理器</td>
+<td>没有 apt&#x2F;dpkg</td>
+</tr>
+</tbody></table>
+<p>注意：<code>/proc/uptime</code> 的 37.69 秒是 QEMU TCG 模拟时间，<strong>不能拿来和真机启动时间比较</strong>。</p>
+<h2 id="五、保留未用外设，到底有没有影响"><a href="#五、保留未用外设，到底有没有影响" class="headerlink" title="五、保留未用外设，到底有没有影响"></a>五、保留未用外设，到底有没有影响</h2><p>分三种情况，影响完全不同。</p>
+<h3 id="情况-1：驱动编进内核，但设备树没有节点"><a href="#情况-1：驱动编进内核，但设备树没有节点" class="headerlink" title="情况 1：驱动编进内核，但设备树没有节点"></a>情况 1：驱动编进内核，但设备树没有节点</h3><p>驱动不会 probe，基本不工作。影响只有：</p>
+<ul>
+<li>占一点 Flash 和内核静态内存</li>
+<li>增加编译时间与维护面</li>
+<li>增加潜在攻击面（协议栈、USB gadget 这类）</li>
+</ul>
+<p><strong>多数应用处理器上可以接受。</strong></p>
+<h3 id="情况-2：设备树有节点，但硬件不存在"><a href="#情况-2：设备树有节点，但硬件不存在" class="headerlink" title="情况 2：设备树有节点，但硬件不存在"></a>情况 2：设备树有节点，但硬件不存在</h3><p>这就有实际影响：</p>
+<ul>
+<li>probe 失败、<code>deferred probe</code>、复位&#x2F;时钟超时</li>
+<li>启动变慢，串口日志被刷屏</li>
+<li>某些驱动会重试，进一步拖时间</li>
+</ul>
+<p>处理方式：把节点 <code>status = &quot;disabled&quot;</code>，或删掉节点。</p>
+<h3 id="情况-3：设备存在，但产品不用"><a href="#情况-3：设备存在，但产品不用" class="headerlink" title="情况 3：设备存在，但产品不用"></a>情况 3：设备存在，但产品不用</h3><p>驱动 probe 后可能把时钟、电源域、引脚打开，带来额外功耗。低功耗产品尤其明显。这种情况建议在设备树里禁用，而不是只删驱动。</p>
+<h3 id="还有一类“子系统级”开销"><a href="#还有一类“子系统级”开销" class="headerlink" title="还有一类“子系统级”开销"></a>还有一类“子系统级”开销</h3><p>即使没有对应设备，这些也会初始化并占资源：</p>
+<ul>
+<li>netfilter、IPv6、bridge、VLAN</li>
+<li>crypto 算法表</li>
+<li>debugfs、ftrace、kprobes</li>
+<li>SLUB_DEBUG、lockdep（调试内核）</li>
+</ul>
+<p>它们不是外设驱动，但会吃 RAM、拖启动、扩大攻击面。</p>
+<h2 id="六、什么时候必须裁，什么时候可以不裁"><a href="#六、什么时候必须裁，什么时候可以不裁" class="headerlink" title="六、什么时候必须裁，什么时候可以不裁"></a>六、什么时候必须裁，什么时候可以不裁</h2><table>
+<thead>
+<tr>
+<th>场景</th>
+<th>建议</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>RAM ≥ 512 MB、Flash 充足、功耗不敏感</td>
+<td>保留未用驱动问题不大，优先保证可维护性</td>
+</tr>
+<tr>
+<td>RAM 64–128 MB、NOR 16 MB、低功耗</td>
+<td>必须裁，尤其是常驻服务和内核子系统</td>
+</tr>
+<tr>
+<td>有安全&#x2F;合规要求</td>
+<td>裁掉不用的协议栈和服务，减少攻击面</td>
+</tr>
+<tr>
+<td>启动时间敏感（&lt; 2 s）</td>
+<td>裁服务、裁 probe 链，用 <code>initcall_debug</code> 找慢点</td>
+</tr>
+<tr>
+<td>产品要长期维护</td>
+<td>保留恢复模式和升级通道，别裁过头</td>
+</tr>
+</tbody></table>
+<h2 id="七、裁剪优先级与验证"><a href="#七、裁剪优先级与验证" class="headerlink" title="七、裁剪优先级与验证"></a>七、裁剪优先级与验证</h2><p>按投入产出比排序：</p>
+<ol>
+<li>内核调试信息 + 未用驱动</li>
+<li>rootfs 大件（Python、文档、locale、systemd）</li>
+<li>重复库、静态库、调试符号</li>
+<li>U-Boot 未用命令与驱动</li>
+<li>多余服务与开机脚本</li>
+</ol>
+<p>裁完至少留四项基线，前后对比：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">镜像大小    du -sh /、ls -l /boot<br>启动时间    cat /proc/uptime、initcall_debug<br>空闲内存    free -h、ps_mem、slabtop<br>空闲功耗    外接功率计（有硬件时）<br></code></pre></td></tr></table></figure>
+
+<p>没有基线，就无法判断裁剪是否值得，也无法在出问题时回退。</p>
+<h2 id="八、别裁过头的五样"><a href="#八、别裁过头的五样" class="headerlink" title="八、别裁过头的五样"></a>八、别裁过头的五样</h2><ol>
+<li><strong>启动介质驱动</strong>：裁了直接不启动。</li>
+<li><strong>串口控制台</strong>：现场排障的唯一通道。</li>
+<li><strong>看门狗与恢复模式</strong>：产品死机后的最后手段。</li>
+<li><strong>升级通道</strong>：没有它，后续修 bug 只能返厂。</li>
+<li><strong>最小日志能力</strong>：全关掉，出问题只能靠猜。</li>
+</ol>
+<p>另外，不建议为了省几百 KB 关掉 ASLR、stack protector 这类安全特性；省下来的体积和引入的风险不成比例。</p>
+<h2 id="九、小结"><a href="#九、小结" class="headerlink" title="九、小结"></a>九、小结</h2><ul>
+<li><strong>裁剪的第一目的通常是 Flash 容量、BOM 成本和启动时间，其次才是 RAM。</strong></li>
+<li><strong>删文件省 Flash，不一定省 RAM</strong>；真正省 RAM 的是少跑服务、少编子系统、少用重运行时。</li>
+<li><strong>保留未用外设不一定有影响</strong>：没 probe 的驱动只占空间；DT 有节点但硬件没有、或者驱动会开时钟电源，才会拖启动、增功耗。</li>
+<li><strong>先在构建时做选择，再谈删文件</strong>；裁完必须有四项基线，否则只是感觉变小了。</li>
+</ul>
+<p>一句话：通用系统是“什么都能装”，裁剪系统是“只装这一次、只跑这一件事”。裁剪的本质是取舍，不是把文件删小。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li>Buildroot 用户手册：<a target="_blank" rel="noopener" href="https://buildroot.org/downloads/manual/manual.html">https://buildroot.org/downloads/manual/manual.html</a></li>
+<li>Linux 内核配置与裁剪：<a target="_blank" rel="noopener" href="https://docs.kernel.org/">https://docs.kernel.org/</a></li>
+<li>U-Boot 官方文档：<a target="_blank" rel="noopener" href="https://docs.u-boot.org/">https://docs.u-boot.org/</a></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F-Linux/" class="category-chain-item">嵌入式 Linux</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8FLinux/" class="print-no-link">#嵌入式Linux</a>
+      
+        <a href="/tags/%E7%B3%BB%E7%BB%9F%E8%A3%81%E5%89%AA/" class="print-no-link">#系统裁剪</a>
+      
+        <a href="/tags/BusyBox/" class="print-no-link">#BusyBox</a>
+      
+        <a href="/tags/%E5%86%85%E6%A0%B8%E9%85%8D%E7%BD%AE/" class="print-no-link">#内核配置</a>
+      
+        <a href="/tags/rootfs/" class="print-no-link">#rootfs</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/07/elinux-04-boot-chain/" title="嵌入式 Linux（四）：从 BootROM 到 init —— 一条启动链上每个程序到底负责什么">
+                        <span class="hidden-mobile">嵌入式 Linux（四）：从 BootROM 到 init —— 一条启动链上每个程序到底负责什么</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

@@ -210,6 +210,371 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/21/freertos-11-project/" target="_self">
+          <img src="/images/freertos-11-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（十一）：综合实战 —— 把 11 篇知识拼成一台采集系统">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/21/freertos-11-project/" target="_self">
+          FreeRTOS 学习笔记（十一）：综合实战 —— 把 11 篇知识拼成一台采集系统
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/21/freertos-11-project/" target="_self">
+        <div>
+          系列收官。前三篇我们攒齐了所有积木——周期采样、队列、事件组、软件定时器——这一篇把它们拼成一台完整的多任务数据采集系统：传感器任务每秒采样，处理任务做滑动均值滤波并触发超限报警，显示任务输出统计，软件定时器打心跳。13 秒实测日志 + 一次真实翻车复盘，然后给整个系列收个尾。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-21 14:00" pubdate>
+              2026-11-21
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
+            
+              <a href="/tags/RTOS/">#RTOS</a>
+            
+              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/21/freertos-10-memory/" target="_self">
+          <img src="/images/freertos-10-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（十）：内存管理 —— heap_1 ~ heap_5 五种方案怎么选">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/21/freertos-10-memory/" target="_self">
+          FreeRTOS 学习笔记（十）：内存管理 —— heap_1 ~ heap_5 五种方案怎么选
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/21/freertos-10-memory/" target="_self">
+        <div>
+          configTOTAL_HEAP_SIZE 声明的 128KB，在系统启动后真正可用的只剩 128448 字节——剩下 2624 字节被谁花掉了？创建一个队列、一个任务各要多少字节？任务删除之后内存真的收回来了吗？本篇用两个水位计 API 把这些账全部实测清楚，并把 heap_1 ~ heap_5 五种堆方案的选型一次讲完。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-21 09:00" pubdate>
+              2026-11-21
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
+            
+              <a href="/tags/RTOS/">#RTOS</a>
+            
+              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/20/freertos-09-timers/" target="_self">
+          <img src="/images/freertos-09-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（九）：软件定时器 —— 让回调按时到达">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/20/freertos-09-timers/" target="_self">
+          FreeRTOS 学习笔记（九）：软件定时器 —— 让回调按时到达
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/20/freertos-09-timers/" target="_self">
+        <div>
+          系统里总有十几个”每 N 秒干一次某事”的小闹钟：心跳、喂狗、日志轮转、状态上报。给每个闹钟开一个任务太奢侈——软件定时器用一个后台任务统管所有闹钟，到点替你执行回调。本篇有一个特别的看点：一个我们在写这个系列时真实踩到的坑——xTimerStart 放错位置，定时器静默失灵，一条日志都不出。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-20 20:00" pubdate>
+              2026-11-20
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
+            
+              <a href="/tags/RTOS/">#RTOS</a>
+            
+              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/20/freertos-08-events-notifications/" target="_self">
+          <img src="/images/freertos-08-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（八）：事件组与任务通知 —— 更轻量的同步方式">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/20/freertos-08-events-notifications/" target="_self">
+          FreeRTOS 学习笔记（八）：事件组与任务通知 —— 更轻量的同步方式
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/20/freertos-08-events-notifications/" target="_self">
+        <div>
+          队列和信号量解决”传数据”和”通知一下”，但还有两类更细的需求：**”好几个条件都满足才开工”（多条件同步）和“就是叫你一声，顺带捎个 32 位数”**（点对点轻量通信）。前者归事件组，后者归任务通知——它们是 FreeRTOS 同步工具箱里最轻的两件。照例全部真机实测。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-20 14:00" pubdate>
+              2026-11-20
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
+            
+              <a href="/tags/RTOS/">#RTOS</a>
+            
+              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/11/20/freertos-07-semaphores/" target="_self">
+          <img src="/images/freertos-07-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（七）：信号量与互斥量 —— 同步的艺术">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/11/20/freertos-07-semaphores/" target="_self">
+          FreeRTOS 学习笔记（七）：信号量与互斥量 —— 同步的艺术
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/11/20/freertos-07-semaphores/" target="_self">
+        <div>
+          信号量（Semaphore）和互斥量（Mutex）是 FreeRTOS 里最容易混用的两个对象：都能 Take&#x2F;Give，长得几乎一样。本篇用一组对照实验证明：**拿二值信号量当锁，会让高优先级任务多等 55%**——优先级反转不是教科书概念，是真的会被量出来的延迟。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-20 09:00" pubdate>
+              2026-11-20
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
+            
+              <a href="/tags/RTOS/">#RTOS</a>
+            
+              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
         <a href="/2026/11/19/freertos-06-interrupts/" target="_self">
           <img src="/images/freertos-06-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（六）：中断管理 —— FromISR 与延迟中断处理">
         </a>
@@ -571,370 +936,11 @@
     </article>
   </div>
 
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/11/18/freertos-01-introduction/" target="_self">
-          <img src="/images/freertos-01-cover.png" srcset="/img/loading.gif" lazyload alt="FreeRTOS 学习笔记（一）：初识 FreeRTOS —— 从裸机到多任务">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/18/freertos-01-introduction/" target="_self">
-          FreeRTOS 学习笔记（一）：初识 FreeRTOS —— 从裸机到多任务
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/11/18/freertos-01-introduction/" target="_self">
-        <div>
-          本系列是在 Windows 仿真环境下学习 FreeRTOS 的完整笔记：不需要开发板，跟着做就能跑通每一行代码。这是第一篇，先把”为什么需要 RTOS”这件事讲透。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-18 09:00" pubdate>
-              2026-11-18
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/FreeRTOS-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">FreeRTOS 学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/FreeRTOS/">#FreeRTOS</a>
-            
-              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
-            
-              <a href="/tags/RTOS/">#RTOS</a>
-            
-              <a href="/tags/C%E8%AF%AD%E8%A8%80/">#C语言</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2025/12/02/cmake_learn/" target="_self">
-          <img src="/images/cmake-cover.png" srcset="/img/loading.gif" lazyload alt="CMake 学习笔记：从三行脚本到真机构建一个完整项目">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2025/12/02/cmake_learn/" target="_self">
-          CMake 学习笔记：从三行脚本到真机构建一个完整项目
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2025/12/02/cmake_learn/" target="_self">
-        <div>
-          旧版笔记记了一堆命令，但有两个问题：一是笔误太多（cmake_minimum required、REMOVEITEM、ARGVO……照着敲全是报错），二是只记了”是什么”，没跑过”为什么”。这次全部推倒重写：每个知识点都在本机（CMake 4.5.1 + MinGW gcc 16.2.0）真机跑过，输出原样贴进来，顺带把踩过的 6 个坑全部留档。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2025-12-02 16:05" pubdate>
-              2025-12-02
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/CMake/" class="category-chain-item">CMake</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/CMake/">#CMake</a>
-            
-              <a href="/tags/C/">#C++</a>
-            
-              <a href="/tags/%E6%9E%84%E5%BB%BA%E5%B7%A5%E5%85%B7/">#构建工具</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2023/05/04/redis_details/" target="_self">
-          <img src="/images/redis-cover.png" srcset="/img/loading.gif" lazyload alt="Redis 详解：核心概念 + 本机实测（Redis 8.12）">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2023/05/04/redis_details/" target="_self">
-          Redis 详解：核心概念 + 本机实测（Redis 8.12）
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2023/05/04/redis_details/" target="_self">
-        <div>
-          旧版是一篇纯背诵笔记，三十多个小节全是”背过但没跑过”。这次推倒重写：在本机起一个真实的 Redis（scoop 装的 8.12.0），跑 9 组实验——数据结构、benchmark、TTL、持久化文件、主从复制、事务回滚、分布式锁死锁现场——所有输出原样贴进文章，背过的概念逐条现场验证。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2023-05-04 14:12" pubdate>
-              2023-05-04
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/Redis/" class="category-chain-item">Redis</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/Redis/">#Redis</a>
-            
-              <a href="/tags/%E7%BC%93%E5%AD%98/">#缓存</a>
-            
-              <a href="/tags/NoSQL/">#NoSQL</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2022/10/28/create_github_hexo/" target="_self">
-          <img src="/images/hexo-cover.png" srcset="/img/loading.gif" lazyload alt="GitHub + Hexo 搭建博客：全流程真机复刻">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2022/10/28/create_github_hexo/" target="_self">
-          GitHub + Hexo 搭建博客：全流程真机复刻
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2022/10/28/create_github_hexo/" target="_self">
-        <div>
-          旧版只有 35 行，而且自相矛盾：贴的是 Fluid 主题的链接，克隆的却是 Next 的仓库；配置和主题混在一个代码块里，照着做必踩坑。这次在本机（hexo-cli 4.3.2 + node 26）用 hexo init 从零复刻全流程——生成、预览、换主题、部署，全部真实输出，包括”配了没装的主题页面悄悄变空壳”这种照抄根本发现不了的坑。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2022-10-28 20:00" pubdate>
-              2022-10-28
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/Git/" class="category-chain-item">Git</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/Hexo/">#Hexo</a>
-            
-              <a href="/tags/GitHub-Pages/">#GitHub Pages</a>
-            
-              <a href="/tags/%E5%8D%9A%E5%AE%A2/">#博客</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2022/10/28/ssh_remote_dev_workflow/" target="_self">
-          <img src="/images/ssh-remote-cover.png" srcset="/img/loading.gif" lazyload alt="SSH 远程开发实战：VS Code + rsync + tmux + sshfs">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2022/10/28/ssh_remote_dev_workflow/" target="_self">
-          SSH 远程开发实战：VS Code + rsync + tmux + sshfs
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2022/10/28/ssh_remote_dev_workflow/" target="_self">
-        <div>
-          SSH 系列前两篇把密钥和 config 讲透了，第三篇补一个远程开发实战——从 Windows 本机连一台 Linux 开发机，用 VS Code Remote SSH 当编辑器、rsync&#x2F;sftp 同步文件、tmux 保持会话、sshfs 挂远程目录、mosh 解决网络抖动断线。ssh config + 密钥认证那一套前面文章已经讲了，本篇聚焦”登录过去之后，怎么高效干活”。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2022-10-28 09:48" pubdate>
-              2022-10-28
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/SSH-%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">SSH 学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/SSH/">#SSH</a>
-            
-              <a href="/tags/%E8%BF%9C%E7%A8%8B%E5%BC%80%E5%8F%91/">#远程开发</a>
-            
-              <a href="/tags/VS-Code/">#VS Code</a>
-            
-              <a href="/tags/tmux/">#tmux</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
 
 
   <nav aria-label="navigation">
     <span class="pagination" id="pagination">
-      <a class="extend prev" rel="prev" href="/page/4/#board"><i class="iconfont icon-arrowleft"></i></a><a class="page-number" href="/">1</a><span class="space">&hellip;</span><a class="page-number" href="/page/3/#board">3</a><a class="page-number" href="/page/4/#board">4</a><span class="page-number current">5</span><a class="page-number" href="/page/6/#board">6</a><a class="extend next" rel="next" href="/page/6/#board"><i class="iconfont icon-arrowright"></i></a>
+      <a class="extend prev" rel="prev" href="/page/4/#board"><i class="iconfont icon-arrowleft"></i></a><a class="page-number" href="/">1</a><span class="space">&hellip;</span><a class="page-number" href="/page/3/#board">3</a><a class="page-number" href="/page/4/#board">4</a><span class="page-number current">5</span><a class="page-number" href="/page/6/#board">6</a><a class="page-number" href="/page/7/#board">7</a><a class="extend next" rel="next" href="/page/6/#board"><i class="iconfont icon-arrowright"></i></a>
     </span>
   </nav>
 

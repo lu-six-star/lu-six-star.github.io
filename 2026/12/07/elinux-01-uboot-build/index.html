@@ -1,0 +1,804 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="没有开发板，没有串口线，只有一台 4 vCPU 的 Ubuntu 虚拟机。这个系列从最靠近硬件的一层开始：先让 U-Boot 在 QEMU 的 vexpress-a9 上跑起来，看清楚它拿到的内存、Flash、串口和启动命令，再谈内核和 rootfs。QEMU 是软件模拟（TCG），下面所有时序和性能数字都不代表真机。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="嵌入式 Linux（一）：把 U-Boot 跑起来 —— 交叉编译、QEMU 上电与 bdinfo 的第一手数据">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/07/elinux-01-uboot-build/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="没有开发板，没有串口线，只有一台 4 vCPU 的 Ubuntu 虚拟机。这个系列从最靠近硬件的一层开始：先让 U-Boot 在 QEMU 的 vexpress-a9 上跑起来，看清楚它拿到的内存、Flash、串口和启动命令，再谈内核和 rootfs。QEMU 是软件模拟（TCG），下面所有时序和性能数字都不代表真机。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/elinux-01-uboot-build-cover.png">
+<meta property="article:published_time" content="2026-12-07T04:40:00.000Z">
+<meta property="article:modified_time" content="2026-12-07T07:23:48.234Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="U-Boot">
+<meta property="article:tag" content="交叉编译">
+<meta property="article:tag" content="QEMU">
+<meta property="article:tag" content="ARM">
+<meta property="article:tag" content="嵌入式Linux">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/elinux-01-uboot-build-cover.png">
+  
+  
+  
+  <title>嵌入式 Linux（一）：把 U-Boot 跑起来 —— 交叉编译、QEMU 上电与 bdinfo 的第一手数据 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/elinux-01-uboot-build-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="嵌入式 Linux（一）：把 U-Boot 跑起来 —— 交叉编译、QEMU 上电与 bdinfo 的第一手数据"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-07 12:40" pubdate>
+          2026年12月7日 下午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          4.9k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          42 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">嵌入式 Linux（一）：把 U-Boot 跑起来 —— 交叉编译、QEMU 上电与 bdinfo 的第一手数据</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>没有开发板，没有串口线，只有一台 4 vCPU 的 Ubuntu 虚拟机。这个系列从最靠近硬件的一层开始：先让 U-Boot 在 QEMU 的 vexpress-a9 上跑起来，看清楚它拿到的内存、Flash、串口和启动命令，再谈内核和 rootfs。<strong>QEMU 是软件模拟（TCG），下面所有时序和性能数字都不代表真机。</strong></p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="系列导航"><a href="#系列导航" class="headerlink" title="系列导航"></a>系列导航</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>工具链 + U-Boot 编译与 QEMU 上电</td>
+<td><strong>本篇</strong></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Buildroot：一次编出内核和 rootfs</td>
+<td><a href="/2026/12/07/elinux-02-buildroot/">已发布</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>U-Boot 引导内核全链路</td>
+<td><a href="/2026/12/07/elinux-03-uboot-kernel/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>从 BootROM 到 init：每个程序负责什么</td>
+<td><a href="/2026/12/07/elinux-04-boot-chain/">已发布</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>系统裁剪：裁什么、为什么、能省多少</td>
+<td><a href="/2026/12/07/elinux-05-trimming/">已发布</a></td>
+</tr>
+</tbody></table>
+<h2 id="一、为什么从-U-Boot-开始"><a href="#一、为什么从-U-Boot-开始" class="headerlink" title="一、为什么从 U-Boot 开始"></a>一、为什么从 U-Boot 开始</h2><p>一块 ARM 板子上电后的路径大致是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">BootROM → U-Boot → Linux 内核 → rootfs → init → shell<br></code></pre></td></tr></table></figure>
+
+<p>内核之前的这一层通常就是 U-Boot。它负责初始化 DRAM 和串口、把内核和设备树从 Flash &#x2F; SD 卡搬进内存、填好启动参数，最后跳过去执行。把这层弄明白，后面内核为什么起不来、rootfs 为什么挂不上，才有地方查。</p>
+<p>选 QEMU 的 <code>vexpress-a9</code> 有两个现实原因：一是 mainline U-Boot 和 Buildroot 都原生支持这块板子，不需要自己写板级代码；二是我手里确实没有板子。代价是<strong>一切结论都来自模拟器</strong>，所以文中凡是时序、速率、BogoMIPS 这类数字，都只用于说明流程，不能当成真机指标。</p>
+<p>本文的实测环境：</p>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>虚拟机</td>
+<td>Ubuntu 22.04，4 vCPU，3.8 GiB 内存</td>
+</tr>
+<tr>
+<td>交叉编译器</td>
+<td><code>arm-linux-gnueabihf-gcc</code> 11.4.0（Ubuntu 11.4.0-1ubuntu1~22.04.3）</td>
+</tr>
+<tr>
+<td>链接器</td>
+<td>GNU ld 2.38</td>
+</tr>
+<tr>
+<td>U-Boot</td>
+<td>2026.10</td>
+</tr>
+<tr>
+<td>QEMU</td>
+<td>系统自带 <code>qemu-system-arm</code> 6.2.0；Buildroot 另外编了 host-qemu 11.0.0</td>
+</tr>
+</tbody></table>
+<h2 id="二、依赖与源码"><a href="#二、依赖与源码" class="headerlink" title="二、依赖与源码"></a>二、依赖与源码</h2><p>先装交叉编译器和 U-Boot 自己的构建依赖：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs bash">sudo apt install -y gcc-arm-linux-gnueabihf \<br>    bison flex bc libssl-dev libgnutls28-dev<br></code></pre></td></tr></table></figure>
+
+<p><code>libgnutls28-dev</code> 不是可选项。缺了它，<code>tools/mkeficapsule</code> 链接阶段会直接失败，而且报错位置离真正原因很远。</p>
+<p>源码从 GitHub 的 tag 镜像拿，不用 <code>ftp.denx.de</code>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs bash">wget https://github.com/u-boot/u-boot/archive/refs/tags/v2026.10.tar.gz<br>tar xf v2026.10.tar.gz<br><span class="hljs-built_in">cd</span> u-boot-2026.10<br></code></pre></td></tr></table></figure>
+
+<p>选 <code>vexpress_ca9x4_defconfig</code>，它对应的就是 QEMU 的 vexpress-a9：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash">make vexpress_ca9x4_defconfig<br></code></pre></td></tr></table></figure>
+
+<p>配置落盘后可以直接核对（这是 <code>.config</code> 里的原文）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">CONFIG_TARGET_VEXPRESS_CA9X4=y<br>CONFIG_DEFAULT_DEVICE_TREE=&quot;vexpress-v2p-ca9&quot;<br>CONFIG_BAUDRATE=38400<br>CONFIG_OF_EMBED=y<br></code></pre></td></tr></table></figure>
+
+<p>注意 <code>CONFIG_BAUDRATE=38400</code>。这个板子的默认串口不是常见的 115200，后面会单独说。</p>
+<h2 id="三、编译"><a href="#三、编译" class="headerlink" title="三、编译"></a>三、编译</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash">make -j4 CROSS_COMPILE=arm-linux-gnueabihf-<br></code></pre></td></tr></table></figure>
+
+<p>收尾阶段的真实输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs text">  LDS     u-boot.lds<br>  LD      u-boot<br>  OBJCOPY u-boot.srec<br>  OBJCOPY u-boot-nodtb.bin<br>  SYM     u-boot.sym<br>  COPY    u-boot.bin<br>===================== WARNING ======================<br>CONFIG_OF_EMBED is enabled. This option should only<br>be used for debugging purposes. Please use<br>CONFIG_OF_SEPARATE for boards in mainline.<br>See doc/develop/devicetree/control.rst for more info.<br>====================================================<br></code></pre></td></tr></table></figure>
+
+<p>产物与体积（<code>size</code> &#x2F; <code>ls -l</code> 实测）：</p>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>text</code></td>
+<td>609144 B</td>
+</tr>
+<tr>
+<td><code>data</code></td>
+<td>12232 B</td>
+</tr>
+<tr>
+<td><code>bss</code></td>
+<td>0 B</td>
+</tr>
+<tr>
+<td><code>u-boot.bin</code></td>
+<td>621416 B（<code>du</code> 显示 607K）</td>
+</tr>
+</tbody></table>
+<p><code>bss</code> 为 0 是正常的：U-Boot 在重定位前没有可用的清零后内存，BSS 由启动代码在 RAM 里显式清零，不占镜像体积。</p>
+<p>那条 <code>CONFIG_OF_EMBED</code> 警告也解释一下：它表示设备树被直接编进了 <code>u-boot.bin</code>，而不是作为独立的 <code>.dtb</code> 文件加载。mainline 不推荐这么做，但对 QEMU 调试来说反而省事——只有一个文件要喂给模拟器。</p>
+<p><img src="/images/elinux-01-uboot-build-flow.png" srcset="/img/loading.gif" lazyload alt="U-Boot 从源码到 QEMU 第一屏"></p>
+<h2 id="四、在-QEMU-里上电"><a href="#四、在-QEMU-里上电" class="headerlink" title="四、在 QEMU 里上电"></a>四、在 QEMU 里上电</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs bash">qemu-system-arm -M vexpress-a9 -m 256M -nographic \<br>    -kernel u-boot<br></code></pre></td></tr></table></figure>
+
+<p><code>-nographic</code> 把 PL011 串口接到标准输入输出，<code>-m 256M</code> 给 256 MiB DRAM。启动后的第一屏（原样摘录）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs text">U-Boot 2026.10 (Dec 07 2026 - 11:27:44 +0800)<br><br>DRAM:  256 MiB<br>Core:  23 devices, 11 uclasses, devicetree: embed<br>Flash: 128 MiB<br>MMC:   mmci@5000: 0<br>Loading Environment from Flash...*** Warning - bad CRC, using default environment<br><br>In:    uart@9000<br>Out:   uart@9000<br>Err:   uart@9000<br>Net:   eth0: ethernet@3,02000000<br>Hit any key to stop autoboot: 2<br></code></pre></td></tr></table></figure>
+
+<p>几行值得停下来看：</p>
+<ul>
+<li><code>Core: 23 devices, 11 uclasses</code>：这是 U-Boot 的驱动模型（DM）统计，说明设备树里的节点已经被扫描并绑定成设备。</li>
+<li><code>MMC: mmci@5000: 0</code>：PL180 控制器认出来了，但后面没有卡——因为启动时没挂 SD 镜像。</li>
+<li><code>bad CRC, using default environment</code>：环境变量区是空的，校验失败后回落到编译进镜像的默认环境。这不是错误，是首次启动的正常状态。</li>
+<li><code>In/Out/Err: uart@9000</code>：控制台就是 0x10009000 这个 PL011。</li>
+</ul>
+<h3 id="关于-38400"><a href="#关于-38400" class="headerlink" title="关于 38400"></a>关于 38400</h3><p><code>vexpress_ca9x4_defconfig</code> 里写的是 <code>CONFIG_BAUDRATE=38400</code>，所以 U-Boot 以 38400 初始化串口。QEMU 的 PL011 模型并不按波特率节流，<code>-nographic</code> 下字节照常进出，所以你感觉不到差异；但<strong>真机上两端波特率不一致就是乱码</strong>。这一点在后面用 U-Boot 引导内核时会再次出现：U-Boot 自己 38400，给内核的 <code>bootargs</code> 却写 115200，在 QEMU 里一样能跑，真机就不行。</p>
+<h2 id="五、bdinfo：U-Boot-眼里的世界"><a href="#五、bdinfo：U-Boot-眼里的世界" class="headerlink" title="五、bdinfo：U-Boot 眼里的世界"></a>五、bdinfo：U-Boot 眼里的世界</h2><p>进命令行执行 <code>version</code> 和 <code>bdinfo</code>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">=&gt; version<br>U-Boot 2026.10 (Dec 07 2026 - 11:27:44 +0800)<br><br>arm-linux-gnueabihf-gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0<br>GNU ld (GNU Binutils for Ubuntu) 2.38<br></code></pre></td></tr></table></figure>
+
+<p><code>bdinfo</code> 的完整输出很长，挑关键字段：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><code class="hljs text">boot_params = 0x60002000<br>DRAM bank   = 0x00000000<br>-&gt; start    = 0x60000000<br>-&gt; size     = 0x10000000<br>DRAM bank   = 0x00000001<br>-&gt; start    = 0x80000000<br>-&gt; size     = 0x00000004<br>flashstart  = 0x40000000<br>flashsize   = 0x08000000<br>baudrate    = 38400 bps<br>relocaddr   = 0x6ff5c000<br>reloc off   = 0x0f75c000<br>Build       = 32-bit<br>ethaddr     = 52:54:00:12:34:56<br>fdt_blob    = 0x6ffe04e0<br>serial addr = 0x10009000<br> width      = 0x00000004<br> shift      = 0x00000002<br> clock      = 0x016e3600<br>arch_number = 0x000008e0<br>TLB addr    = 0x6fff0000<br>irq_sp      = 0x6fb1bec0<br>sp start    = 0x6fb1beb0<br>Early malloc usage: 574 / 800<br></code></pre></td></tr></table></figure>
+
+<p>逐条翻译成人话：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>DRAM bank 0</code></td>
+<td>0x60000000 起，0x10000000 字节 &#x3D; 256 MiB，这就是 <code>-m 256M</code></td>
+</tr>
+<tr>
+<td><code>DRAM bank 1</code></td>
+<td>0x80000000 起，只有 4 字节，是设备树里的占位节点，内核会打印 <code>Ignoring memory block</code></td>
+</tr>
+<tr>
+<td><code>Flash</code></td>
+<td>0x40000000 起 128 MiB，vexpress 的 NOR Flash 窗口</td>
+</tr>
+<tr>
+<td><code>relocaddr</code></td>
+<td>U-Boot 把自己从加载地址搬到 0x6ff5c000，偏移 0x0f75c000</td>
+</tr>
+<tr>
+<td><code>serial addr / clock</code></td>
+<td>0x10009000，24 MHz（0x016E3600 &#x3D; 24,000,000）</td>
+</tr>
+<tr>
+<td><code>arch_number</code></td>
+<td>0x8e0，老式 ARM 机器号；新内核主要看设备树</td>
+</tr>
+<tr>
+<td><code>TLB addr / sp start</code></td>
+<td>页表与栈都放在 DRAM 顶部附近</td>
+</tr>
+<tr>
+<td><code>Early malloc usage</code></td>
+<td>重定位前的小内存池用了 574 &#x2F; 800 B</td>
+</tr>
+</tbody></table>
+<p><img src="/images/elinux-01-uboot-memory-map.png" srcset="/img/loading.gif" lazyload alt="bdinfo 视角的 256 MiB 与顶部 24 MiB 放大"></p>
+<p>还有一个很容易被忽略的字段是 <code>bootcmd</code>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">=&gt; printenv bootcmd<br>bootcmd=run distro_bootcmd; run bootflash<br></code></pre></td></tr></table></figure>
+
+<p><code>distro_bootcmd</code> 会依次尝试 MMC、网络等启动源，<code>bootflash</code> 尝试从 Flash 启动。当前既没有可启动的 SD 卡，也没有 TFTP 服务器，所以自动启动必然失败，最后停在命令行——这正是我们想要的。</p>
+<h2 id="六、踩坑记录"><a href="#六、踩坑记录" class="headerlink" title="六、踩坑记录"></a>六、踩坑记录</h2><ol>
+<li>**缺 <code>libgnutls28-dev</code>**：编译到 <code>tools/mkeficapsule</code> 才报链接错误，前面一路正常，很容易误判成源码问题。</li>
+<li><strong><code>ftp.denx.de</code> 的 SSL 中断</strong>：下载大包时连接被重置，换 GitHub tag 镜像即可；源码内容一致。</li>
+<li><strong>PowerShell 5.1 会吃掉远端命令里的引号</strong>：通过 SSH 发多行命令时，改用 base64 传 bash 脚本，避免引号被本地 shell 先解释一遍。</li>
+<li><strong>zsh 里 <code>===</code> 会被当成 <code>=命令</code> 扩展</strong>：远端命令里不要出现连续等号做分隔线，用 <code>---</code>。</li>
+<li><strong>QEMU 是 TCG 软件模拟</strong>：<code>bdinfo</code> 的内存布局可信，但任何速率、耗时都不能外推到真机。</li>
+<li><strong>串口波特率要两端一致</strong>：本文 U-Boot 是 38400，下一篇给内核的是 115200，在 QEMU 里能通只是因为模拟器不节流。</li>
+</ol>
+<h2 id="七、小结"><a href="#七、小结" class="headerlink" title="七、小结"></a>七、小结</h2><p>到这里，U-Boot 已经能在 QEMU 里完整启动，并且能读出它看到的内存、Flash、串口和启动命令。这些数字不是抄文档，是 <code>bdinfo</code> 现场打印的。</p>
+<p>但 U-Boot 本身只是引导器，真正要跑起来的是 Linux。下一篇用 Buildroot 把交叉工具链、6.18.7 内核、BusyBox 和 rootfs 一次编出来，先让内核不经过 U-Boot 直接启动，确认整条软件栈是通的。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li>U-Boot 官方文档：<a target="_blank" rel="noopener" href="https://docs.u-boot.org/">https://docs.u-boot.org/</a></li>
+<li>QEMU vexpress 板型说明：<a target="_blank" rel="noopener" href="https://www.qemu.org/docs/master/system/arm/vexpress.html">https://www.qemu.org/docs/master/system/arm/vexpress.html</a></li>
+<li>Buildroot 用户手册：<a target="_blank" rel="noopener" href="https://buildroot.org/downloads/manual/manual.html">https://buildroot.org/downloads/manual/manual.html</a></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F-Linux/" class="category-chain-item">嵌入式 Linux</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/U-Boot/" class="print-no-link">#U-Boot</a>
+      
+        <a href="/tags/%E4%BA%A4%E5%8F%89%E7%BC%96%E8%AF%91/" class="print-no-link">#交叉编译</a>
+      
+        <a href="/tags/QEMU/" class="print-no-link">#QEMU</a>
+      
+        <a href="/tags/ARM/" class="print-no-link">#ARM</a>
+      
+        <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8FLinux/" class="print-no-link">#嵌入式Linux</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/07/elinux-02-buildroot/" title="嵌入式 Linux（二）：Buildroot 一次编出内核和 rootfs —— 443 步、69 分 46 秒">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">嵌入式 Linux（二）：Buildroot 一次编出内核和 rootfs —— 443 步、69 分 46 秒</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/03/bus-04-ws2812-selftiming/" title="外设协议笔记（四）：WS2812 时序实测 —— 400/850 ns 是采回来的，不是算的">
+                        <span class="hidden-mobile">外设协议笔记（四）：WS2812 时序实测 —— 400/850 ns 是采回来的，不是算的</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
