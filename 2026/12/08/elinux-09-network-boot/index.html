@@ -1,0 +1,793 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="前面八篇的镜像都在本地：分区盘、FIT、boot.scr。产品里有两种场景离不开网络：产线批量烧录，以及研发阶段反复换内核。这篇用 QEMU 的 user-mode 网络，让 U-Boot 自己 DHCP 拿地址、TFTP 拉内核、bootm 起来；进系统后再用真实的 ping &#x2F; wget &#x2F; DNS 输出验证链路。 环境是 QEMU vexpress-a9（TCG），网卡">
+<meta property="og:type" content="article">
+<meta property="og:title" content="嵌入式 Linux（九）：网络与远程启动 —— DHCP、TFTP 与 guest 网络">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/08/elinux-09-network-boot/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="前面八篇的镜像都在本地：分区盘、FIT、boot.scr。产品里有两种场景离不开网络：产线批量烧录，以及研发阶段反复换内核。这篇用 QEMU 的 user-mode 网络，让 U-Boot 自己 DHCP 拿地址、TFTP 拉内核、bootm 起来；进系统后再用真实的 ping &#x2F; wget &#x2F; DNS 输出验证链路。 环境是 QEMU vexpress-a9（TCG），网卡">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/elinux-09-network-boot-cover.png">
+<meta property="article:published_time" content="2026-12-08T08:40:00.000Z">
+<meta property="article:modified_time" content="2026-12-08T06:16:09.084Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="QEMU">
+<meta property="article:tag" content="嵌入式Linux">
+<meta property="article:tag" content="网络启动">
+<meta property="article:tag" content="TFTP">
+<meta property="article:tag" content="DHCP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/elinux-09-network-boot-cover.png">
+  
+  
+  
+  <title>嵌入式 Linux（九）：网络与远程启动 —— DHCP、TFTP 与 guest 网络 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/elinux-09-network-boot-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="嵌入式 Linux（九）：网络与远程启动 —— DHCP、TFTP 与 guest 网络"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-08 16:40" pubdate>
+          2026年12月8日 下午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          5.3k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          45 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">嵌入式 Linux（九）：网络与远程启动 —— DHCP、TFTP 与 guest 网络</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>前面八篇的镜像都在本地：分区盘、FIT、boot.scr。产品里有两种场景离不开网络：产线批量烧录，以及研发阶段反复换内核。这篇用 QEMU 的 user-mode 网络，让 U-Boot 自己 DHCP 拿地址、TFTP 拉内核、bootm 起来；进系统后再用真实的 ping &#x2F; wget &#x2F; DNS 输出验证链路。</p>
+<p>环境是 QEMU vexpress-a9（TCG），网卡是板载 smc911x&#x2F;LAN9118。所有数字来自 <code>results/09-network-boot.log</code> 和宿主的 HTTP 访问日志。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="系列导航"><a href="#系列导航" class="headerlink" title="系列导航"></a>系列导航</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>工具链 + U-Boot 编译与 QEMU 上电</td>
+<td><a href="/2026/12/07/elinux-01-uboot-build/">已发布</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Buildroot：一次编出内核和 rootfs</td>
+<td><a href="/2026/12/07/elinux-02-buildroot/">已发布</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>U-Boot 引导内核全链路</td>
+<td><a href="/2026/12/07/elinux-03-uboot-kernel/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>从 BootROM 到 init：每个程序负责什么</td>
+<td><a href="/2026/12/07/elinux-04-boot-chain/">已发布</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>系统裁剪：裁什么、为什么、能省多少</td>
+<td><a href="/2026/12/07/elinux-05-trimming/">已发布</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td>存储与分区：一张卡上到底放了什么</td>
+<td><a href="/2026/12/08/elinux-06-storage-partition/">已发布</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>厂商 BSP 启动链：多出来的镜像是什么</td>
+<td><a href="/2026/12/08/elinux-07-vendor-bsp/">已发布</a></td>
+</tr>
+<tr>
+<td>8</td>
+<td>系统服务与 init：从 &#x2F;sbin&#x2F;init 到 login</td>
+<td><a href="/2026/12/08/elinux-08-init-services/">已发布</a></td>
+</tr>
+<tr>
+<td>9</td>
+<td>网络与远程启动：DHCP、TFTP 与 guest 网络</td>
+<td><strong>本篇</strong></td>
+</tr>
+</tbody></table>
+<h2 id="一、先把网卡认出来"><a href="#一、先把网卡认出来" class="headerlink" title="一、先把网卡认出来"></a>一、先把网卡认出来</h2><p>U-Boot 启动时的网络部分：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">Net:   eth0: ethernet@3,02000000<br></code></pre></td></tr></table></figure>
+
+<p>进入命令行后再确认一次：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">=&gt; ping 10.0.2.2<br>smc911x: detected LAN9118 controller<br>smc911x: phy initialized<br>smc911x: MAC 52:54:00:12:34:56<br>Using ethernet@3,02000000 device<br>host 10.0.2.2 is alive<br></code></pre></td></tr></table></figure>
+
+<p>驱动是 <code>smc911x</code>，芯片是 LAN9118，MAC 是 QEMU 分配的 <code>52:54:00:12:34:56</code>。这三个信息决定了后面能不能用网络启动。</p>
+<p><img src="/images/elinux-09-net-topology.png" srcset="/img/loading.gif" lazyload alt="网络启动与 guest 网络拓扑"></p>
+<h2 id="二、U-Boot-网络启动：DHCP-→-TFTP-→-bootm"><a href="#二、U-Boot-网络启动：DHCP-→-TFTP-→-bootm" class="headerlink" title="二、U-Boot 网络启动：DHCP → TFTP → bootm"></a>二、U-Boot 网络启动：DHCP → TFTP → bootm</h2><p>QEMU 这条命令里，<code>-nic user,...,tftp=...</code> 同时提供了 DHCP 和 TFTP 两个服务：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs bash">qemu-system-arm -M vexpress-a9 -m 256M -nographic \<br>  -kernel ~/work/u-boot-2026.10/u-boot \<br>  -drive file=~/work/lab07/disk-bsp.img,format=raw,<span class="hljs-keyword">if</span>=sd \<br>  -nic user,<span class="hljs-built_in">id</span>=net0,tftp=~/work/lab09/tftp,bootfile=kernel.itb<br></code></pre></td></tr></table></figure>
+
+<p>U-Boot 里只要一条 <code>dhcp</code>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs text">=&gt; dhcp<br>BOOTP broadcast 1<br>DHCP client bound to address 10.0.2.15 (3 ms)<br>Using ethernet@3,02000000 device<br>TFTP from server 10.0.2.2; our IP address is 10.0.2.15<br>Filename &#x27;kernel.itb&#x27;.<br>Load address: 0x60100000<br>Loading: #################################################################<br>         ...<br>         8.6 MiB/s<br>done<br>Bytes transferred = 6218112 (5ee180 hex)<br></code></pre></td></tr></table></figure>
+
+<p><code>dhcp</code> 不只是拿地址，它还按 DHCP 的 <code>bootfile</code> 选项<strong>自动把文件拉下来了</strong>。拿到的环境变量：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">=&gt; printenv ipaddr serverip gatewayip netmask bootfile<br>ipaddr=10.0.2.15<br>serverip=10.0.2.2<br>gatewayip=10.0.2.2<br>netmask=255.255.255.0<br>bootfile=kernel.itb<br></code></pre></td></tr></table></figure>
+
+<p>注意自动下载的地址是 <code>0x60100000</code>——正好是第七篇 FIT 里 kernel 的 <code>load</code> 地址。为了避开重叠，实验里手动再拉一次到 <code>0x62000000</code>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs text">=&gt; tftp 0x62000000 kernel.itb<br>TFTP from server 10.0.2.2; our IP address is 10.0.2.15<br>Filename &#x27;kernel.itb&#x27;.<br>Load address: 0x62000000<br>Loading: #################################################################<br>         ...<br>         10.9 MiB/s<br>done<br>Bytes transferred = 6218112 (5ee180 hex)<br>=&gt; bootm 0x62000000<br>## Loading kernel (any) from FIT Image at 62000000 ...<br>   Verifying Hash Integrity ... sha256+ OK<br>Starting kernel ...<br></code></pre></td></tr></table></figure>
+
+<p>到这里，”内核从网络来”已经闭环：<strong>同一个 <code>kernel.itb</code>，从分区盘能启动，从 TFTP 也能启动</strong>。速度差异也真实：第一次 8.6 MiB&#x2F;s，第二次 10.9 MiB&#x2F;s（TCG 模拟，不能代表真机千兆网）。</p>
+<h2 id="三、guest-侧：地址、路由、DNS"><a href="#三、guest-侧：地址、路由、DNS" class="headerlink" title="三、guest 侧：地址、路由、DNS"></a>三、guest 侧：地址、路由、DNS</h2><p>系统启动时 <code>S40network</code> 会跑 <code>udhcpc</code>，日志里能看到租约：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">udhcpc: broadcasting select for 10.0.2.15, server 10.0.2.2<br>udhcpc: lease of 10.0.2.15 obtained from 10.0.2.2, lease time 86400<br>deleting routers<br>adding dns 10.0.2.3<br></code></pre></td></tr></table></figure>
+
+<p>进系统后核对：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs text"># ifconfig -a<br>eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56<br>          inet addr:10.0.2.15  Bcast:10.0.2.255  Mask:255.255.255.0<br>          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1<br>          ...<br>lo        Link encap:Local Loopback<br>          inet addr:127.0.0.1  Mask:255.0.0.0<br><br># route -n<br>Destination     Gateway         Genmask         Flags Metric Ref    Use Iface<br>0.0.0.0         10.0.2.2        0.0.0.0         UG    0      0        0 eth0<br>10.0.2.0        0.0.0.0         255.255.255.0   U     0      0        0 eth0<br><br># cat /etc/resolv.conf<br>nameserver 10.0.2.3 # eth0<br></code></pre></td></tr></table></figure>
+
+<p><code>10.0.2.15/24</code>、默认网关 <code>10.0.2.2</code>、DNS <code>10.0.2.3</code>，都是 QEMU user-mode 网络（slirp）的固定约定。</p>
+<h2 id="四、三个真实的连通性测试"><a href="#四、三个真实的连通性测试" class="headerlink" title="四、三个真实的连通性测试"></a>四、三个真实的连通性测试</h2><p><strong>ping 网关：</strong></p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text"># ping -c 2 10.0.2.2<br>PING 10.0.2.2 (10.0.2.2): 56 data bytes<br>64 bytes from 10.0.2.2: seq=0 ttl=255 time=14.628 ms<br>64 bytes from 10.0.2.2: seq=1 ttl=255 time=6.683 ms<br><br>--- 10.0.2.2 ping statistics ---<br>2 packets transmitted, 2 packets received, 0% packet loss<br>round-trip min/avg/max = 6.683/10.655/14.628 ms<br></code></pre></td></tr></table></figure>
+
+<p><strong>从宿主下载文件：</strong></p>
+<p>在 VM 宿主上开一个只读的 HTTP 服务：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">cd</span> ~/work/lab09/web<br>python3 -m http.server 8000 --<span class="hljs-built_in">bind</span> 0.0.0.0<br></code></pre></td></tr></table></figure>
+
+<p>guest 里取：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text"># wget -O - http://10.0.2.2:8000/hello.txt<br>Connecting to 10.0.2.2:8000 (10.0.2.2:8000)<br>writing to stdout<br>hello from host 10.0.2.2, served by python http.server<br>-                    100% |********************************|    55  0:00:00 ETA<br>written to stdout<br></code></pre></td></tr></table></figure>
+
+<p>宿主侧访问日志（真实）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">127.0.0.1 - - [08/Dec/2026 14:12:01] &quot;GET /hello.txt HTTP/1.1&quot; 200 -<br></code></pre></td></tr></table></figure>
+
+<p>注意来源地址是 <code>127.0.0.1</code>：slirp 把 guest 对 <code>10.0.2.2</code> 的访问转成了宿主本地回环，所以服务必须监听 <code>0.0.0.0</code> 或 <code>127.0.0.1</code>，只监听某个物理网卡是不通的。</p>
+<p><strong>DNS 解析：</strong></p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs text"># nslookup example.com<br>Server:         10.0.2.3 # eth0<br>Address:        10.0.2.3:53<br><br>Non-authoritative answer:<br>Name:   example.com<br>Address: 104.20.23.154<br>Name:   example.com<br>Address: 172.66.147.243<br></code></pre></td></tr></table></figure>
+
+<h2 id="五、QEMU-user-mode-网络的边界"><a href="#五、QEMU-user-mode-网络的边界" class="headerlink" title="五、QEMU user-mode 网络的边界"></a>五、QEMU user-mode 网络的边界</h2><p>这套网络够用来做”功能验证”，但不是一张真实局域网：</p>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>现象</th>
+<th>影响</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>guest 地址固定段</td>
+<td>10.0.2.15&#x2F;24</td>
+<td>不能自己指定网段</td>
+</tr>
+<tr>
+<td>网关 &#x3D; 宿主</td>
+<td>10.0.2.2 → 127.0.0.1</td>
+<td>宿主服务必须监听回环</td>
+</tr>
+<tr>
+<td>外部默认进不来</td>
+<td>没有 hostfwd 就没有入站</td>
+<td>想从宿主 telnet&#x2F;ssh 进 guest 要加 <code>hostfwd=tcp::2222-:23</code></td>
+</tr>
+<tr>
+<td>ICMP 由 slirp 代答</td>
+<td>ping 通不代表真链路</td>
+<td>延迟数字没有参考价值</td>
+</tr>
+<tr>
+<td>内置 DHCP&#x2F;TFTP</td>
+<td><code>-nic user,tftp=...</code></td>
+<td>只适合 PXE 类实验，不能替代真 TFTP 服务器</td>
+</tr>
+</tbody></table>
+<p>真板上要验证的是另一套：静态 IP 或 DHCP、ARP、路由、NFS 根文件系统、SSH。这些等 RK3562 串口和网络就绪后单独做。</p>
+<h2 id="六、远程登录：这个-rootfs-还没有-sshd"><a href="#六、远程登录：这个-rootfs-还没有-sshd" class="headerlink" title="六、远程登录：这个 rootfs 还没有 sshd"></a>六、远程登录：这个 rootfs 还没有 sshd</h2><p>想远程进系统，需要 sshd 或 telnetd。查一下本机 rootfs：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">/usr/sbin: addgroup adduser arping chroot crond ... inetd ... <br>/usr/bin:  telnet tftp wget nslookup ...<br></code></pre></td></tr></table></figure>
+
+<p>有 <strong>telnet 客户端</strong>，有 <strong>inetd</strong>，但没有 <code>dropbear</code> &#x2F; <code>sshd</code> &#x2F; <code>telnetd</code>。所以本篇不做远程 shell 的实测，只把条件列清楚：</p>
+<ul>
+<li>SSH：Buildroot 里打开 <code>BR2_PACKAGE_DROPBEAR</code>，重编 rootfs；主机密钥在首次启动时生成，注意只读 rootfs 要提前放好。</li>
+<li>telnet：打开 <code>BR2_PACKAGE_BUSYBOX</code> 的 telnetd，或装 <code>inetutils</code>；明文传输，只在隔离网络里用。</li>
+<li>QEMU 里还要加 <code>hostfwd</code> 才能从宿主连进去。</li>
+</ul>
+<p>没有实测就不写”能通”，这是这个系列的底线。</p>
+<h2 id="七、三个坑"><a href="#七、三个坑" class="headerlink" title="七、三个坑"></a>七、三个坑</h2><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>dhcp</code> 后直接 <code>bootm 0x60100000</code> 复位</td>
+<td>自动下载地址与 FIT 内核 load 地址重叠</td>
+<td>改到 0x62000000，第七篇有同样的报错</td>
+</tr>
+<tr>
+<td>宿主 HTTP 服务 guest 访问不到</td>
+<td>服务只监听 127.0.0.1 的某个网卡，slirp 转发的是回环</td>
+<td>监听 <code>0.0.0.0</code></td>
+</tr>
+<tr>
+<td>网络服务启动时报 PHY 错误</td>
+<td><code>lan9118: error: PHY write reg ...</code> 是 QEMU 模拟的噪声</td>
+<td>后面 <code>SMSC911x/921x identified</code> 出现即正常</td>
+</tr>
+</tbody></table>
+<h2 id="八、小结"><a href="#八、小结" class="headerlink" title="八、小结"></a>八、小结</h2><ul>
+<li>**U-Boot 一条 <code>dhcp</code> 就能完成”拿地址 + 拉 bootfile”**：本机 3 ms 拿到 10.0.2.15，TFTP 8.6–10.9 MiB&#x2F;s，6,218,112 字节。</li>
+<li><strong>网络启动和本地启动共用同一个 FIT</strong>：<code>bootm</code> 之后的路径完全一致，sha256 校验也照做。</li>
+<li><strong>guest 侧网络是真实的协议栈</strong>：udhcpc 租约、默认路由、DNS 都能在 <code>/etc</code> 和 <code>route -n</code> 里对上。</li>
+<li><strong>QEMU user net 有边界</strong>：10.0.2.2 是宿主回环，入站要 hostfwd；ping 延迟没有参考价值。</li>
+<li><strong>远程 shell 没做</strong>：这个 rootfs 没有 sshd&#x2F;telnetd，加包重编后再验证。</li>
+</ul>
+<p>九篇到这里，启动链、存储、打包、服务、网络都跑过一遍了。后面进入驱动系列：从字符设备、设备树匹配、GPIO&#x2F;中断开始，仍然按”先抓真实日志，再写结论”的方式做。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li>U-Boot 文档：<code>dhcp</code>、<code>tftp</code>、<code>ping</code> 命令</li>
+<li>QEMU 文档：user-mode networking（slirp）与 <code>-nic</code> 选项 <a target="_blank" rel="noopener" href="https://www.qemu.org/docs/master/system/invocation.html">https://www.qemu.org/docs/master/system/invocation.html</a></li>
+<li>Buildroot 手册：<code>S40network</code> 与 udhcpc 配置</li>
+<li>本机日志：<code>elinux-lab/results/09-network-boot.log</code>、<code>09-http-server.log</code></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F-Linux/" class="category-chain-item">嵌入式 Linux</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/QEMU/" class="print-no-link">#QEMU</a>
+      
+        <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8FLinux/" class="print-no-link">#嵌入式Linux</a>
+      
+        <a href="/tags/%E7%BD%91%E7%BB%9C%E5%90%AF%E5%8A%A8/" class="print-no-link">#网络启动</a>
+      
+        <a href="/tags/TFTP/" class="print-no-link">#TFTP</a>
+      
+        <a href="/tags/DHCP/" class="print-no-link">#DHCP</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/08/driver-01-first-module/" title="Linux 驱动开发（一）：写第一个内核模块 —— 从 hello.ko 到 vermagic 三一致">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">Linux 驱动开发（一）：写第一个内核模块 —— 从 hello.ko 到 vermagic 三一致</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/08/elinux-08-init-services/" title="嵌入式 Linux（八）：系统服务与 init —— 从 /sbin/init 到 login">
+                        <span class="hidden-mobile">嵌入式 Linux（八）：系统服务与 init —— 从 /sbin/init 到 login</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

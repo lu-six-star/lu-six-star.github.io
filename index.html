@@ -210,6 +210,387 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/08/driver-01-first-module/" target="_self">
+          <img src="/images/driver-01-first-module-cover.png" srcset="/img/loading.gif" lazyload alt="Linux 驱动开发（一）：写第一个内核模块 —— 从 hello.ko 到 vermagic 三一致">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/08/driver-01-first-module/" target="_self">
+          Linux 驱动开发（一）：写第一个内核模块 —— 从 hello.ko 到 vermagic 三一致
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/08/driver-01-first-module/" target="_self">
+        <div>
+          嵌入式 Linux 系列前九篇一直在搭系统：引导器、内核、rootfs、服务、网络。从这一篇开始往内核里写代码。第一步不是字符设备，也不是设备树，而是一个能 insmod、能 rmmod、能在 dmesg 里留下两行日志的最小模块。把它跑通，vermagic、Module.symvers、module_init 这些词才有落点。 环境还是 QEMU vexpress-a9（TCG 软件模拟），内
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-08 18:10" pubdate>
+              2026-12-08
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Linux-%E9%A9%B1%E5%8A%A8%E5%BC%80%E5%8F%91/" class="category-chain-item">Linux 驱动开发</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E5%86%85%E6%A0%B8%E6%A8%A1%E5%9D%97/">#内核模块</a>
+            
+              <a href="/tags/%E9%A9%B1%E5%8A%A8%E5%BC%80%E5%8F%91/">#驱动开发</a>
+            
+              <a href="/tags/vermagic/">#vermagic</a>
+            
+              <a href="/tags/QEMU/">#QEMU</a>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8FLinux/">#嵌入式Linux</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/08/elinux-09-network-boot/" target="_self">
+          <img src="/images/elinux-09-network-boot-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式 Linux（九）：网络与远程启动 —— DHCP、TFTP 与 guest 网络">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/08/elinux-09-network-boot/" target="_self">
+          嵌入式 Linux（九）：网络与远程启动 —— DHCP、TFTP 与 guest 网络
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/08/elinux-09-network-boot/" target="_self">
+        <div>
+          前面八篇的镜像都在本地：分区盘、FIT、boot.scr。产品里有两种场景离不开网络：产线批量烧录，以及研发阶段反复换内核。这篇用 QEMU 的 user-mode 网络，让 U-Boot 自己 DHCP 拿地址、TFTP 拉内核、bootm 起来；进系统后再用真实的 ping &#x2F; wget &#x2F; DNS 输出验证链路。 环境是 QEMU vexpress-a9（TCG），网卡
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-08 16:40" pubdate>
+              2026-12-08
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F-Linux/" class="category-chain-item">嵌入式 Linux</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/QEMU/">#QEMU</a>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8FLinux/">#嵌入式Linux</a>
+            
+              <a href="/tags/%E7%BD%91%E7%BB%9C%E5%90%AF%E5%8A%A8/">#网络启动</a>
+            
+              <a href="/tags/TFTP/">#TFTP</a>
+            
+              <a href="/tags/DHCP/">#DHCP</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/08/elinux-08-init-services/" target="_self">
+          <img src="/images/elinux-08-init-services-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式 Linux（八）：系统服务与 init —— 从 /sbin/init 到 login">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/08/elinux-08-init-services/" target="_self">
+          嵌入式 Linux（八）：系统服务与 init —— 从 /sbin/init 到 login
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/08/elinux-08-init-services/" target="_self">
+        <div>
+          内核挂载 rootfs 之后会打印一行 Run /sbin/init as init process，然后就把控制权交出去了。从这一行到看见 login:，中间发生了什么？这篇不背概念，直接在本机的 Buildroot rootfs 上加三个服务脚本，用真实的 uptime、PID 和退出码把 BusyBox init 的行为跑一遍：顺序怎么定、脚本失败会不会中断、进程被杀会不会被拉起。 环境仍
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-08 16:00" pubdate>
+              2026-12-08
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F-Linux/" class="category-chain-item">嵌入式 Linux</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8FLinux/">#嵌入式Linux</a>
+            
+              <a href="/tags/init/">#init</a>
+            
+              <a href="/tags/BusyBox/">#BusyBox</a>
+            
+              <a href="/tags/inittab/">#inittab</a>
+            
+              <a href="/tags/rcS/">#rcS</a>
+            
+              <a href="/tags/%E7%B3%BB%E7%BB%9F%E6%9C%8D%E5%8A%A1/">#系统服务</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/08/elinux-07-vendor-bsp/" target="_self">
+          <img src="/images/elinux-07-vendor-bsp-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式 Linux（七）：厂商 BSP 启动链 —— 多出来的那些镜像是什么">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/08/elinux-07-vendor-bsp/" target="_self">
+          嵌入式 Linux（七）：厂商 BSP 启动链 —— 多出来的那些镜像是什么
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/08/elinux-07-vendor-bsp/" target="_self">
+        <div>
+          前六篇的镜像都很”干净”：一个 U-Boot、一个 zImage、一个 dtb、一个 rootfs。拿到厂商 SDK 时，目录里会突然多出 idbloader.img、u-boot.itb、boot.img、parameter.txt，还有一堆打包和烧录脚本。这篇先回答”多出来的东西是干什么的”，再用本机实验把其中能实测的部分做掉：把 kernel 和 dtb 打成 FIT、用 bootm 引导
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-08 15:00" pubdate>
+              2026-12-08
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F-Linux/" class="category-chain-item">嵌入式 Linux</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8FLinux/">#嵌入式Linux</a>
+            
+              <a href="/tags/SPL/">#SPL</a>
+            
+              <a href="/tags/BSP/">#BSP</a>
+            
+              <a href="/tags/FIT/">#FIT</a>
+            
+              <a href="/tags/mkimage/">#mkimage</a>
+            
+              <a href="/tags/boot-scr/">#boot.scr</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/08/elinux-06-storage-partition/" target="_self">
+          <img src="/images/elinux-06-storage-partition-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式 Linux（六）：存储与分区 —— 一张卡上到底放了什么">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/08/elinux-06-storage-partition/" target="_self">
+          嵌入式 Linux（六）：存储与分区 —— 一张卡上到底放了什么
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/08/elinux-06-storage-partition/" target="_self">
+        <div>
+          前五篇的 rootfs 要么在 initramfs 里，要么直接烧在整盘上。真实产品不会这么放：一张 eMMC &#x2F; SD 卡上通常有分区表、boot 分区、rootfs 分区，可能还有 data 和 recovery。这篇用一块 256 MiB 的镜像盘，把 MBR 和 GPT 各做一遍，再从 U-Boot 一路走到内核挂载，所有输出都来自本机 QEMU 实验。 实验环境是 QEMU
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-08 11:30" pubdate>
+              2026-12-08
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F-Linux/" class="category-chain-item">嵌入式 Linux</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8FLinux/">#嵌入式Linux</a>
+            
+              <a href="/tags/rootfs/">#rootfs</a>
+            
+              <a href="/tags/%E5%88%86%E5%8C%BA%E8%A1%A8/">#分区表</a>
+            
+              <a href="/tags/MBR/">#MBR</a>
+            
+              <a href="/tags/GPT/">#GPT</a>
+            
+              <a href="/tags/ext4/">#ext4</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
         <a href="/2026/12/07/elinux-05-trimming/" target="_self">
           <img src="/images/elinux-05-trimming-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式 Linux（五）：系统裁剪 —— 裁什么、为什么裁、能省多少">
         </a>
@@ -417,9 +798,9 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/U-Boot/">#U-Boot</a>
-            
               <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8FLinux/">#嵌入式Linux</a>
+            
+              <a href="/tags/U-Boot/">#U-Boot</a>
             
               <a href="/tags/bootz/">#bootz</a>
             
@@ -567,388 +948,15 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/U-Boot/">#U-Boot</a>
-            
-              <a href="/tags/%E4%BA%A4%E5%8F%89%E7%BC%96%E8%AF%91/">#交叉编译</a>
-            
               <a href="/tags/QEMU/">#QEMU</a>
-            
-              <a href="/tags/ARM/">#ARM</a>
             
               <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8FLinux/">#嵌入式Linux</a>
             
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/12/03/bus-04-ws2812-selftiming/" target="_self">
-          <img src="/images/bus-04-ws2812-cover.png" srcset="/img/loading.gif" lazyload alt="外设协议笔记（四）：WS2812 时序实测 —— 400/850 ns 是采回来的，不是算的">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/03/bus-04-ws2812-selftiming/" target="_self">
-          外设协议笔记（四）：WS2812 时序实测 —— 400/850 ns 是采回来的，不是算的
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/12/03/bus-04-ws2812-selftiming/" target="_self">
-        <div>
-          系列第一篇写 WS2812 时留了个明摆着的短板：400 ns &#x2F; 850 ns 是从日志里的 dur0=8 和 Resolution=20 MHz 换算出来的，不是量出来的——因为手里没有逻辑分析仪。这次换个办法：RMT 的发送通道和接收通道挂到同一个 GPIO，发出去的波形立刻被自己采回来。没有一根线，但 24 个 bit 的每一位宽度都是真采的。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-03 22:10" pubdate>
-              2026-12-03
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%A4%96%E8%AE%BE%E5%8D%8F%E8%AE%AE%E7%AC%94%E8%AE%B0/" class="category-chain-item">外设协议笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/WS2812/">#WS2812</a>
-            
-              <a href="/tags/RMT/">#RMT</a>
-            
-              <a href="/tags/ESP32-S3/">#ESP32-S3</a>
-            
-              <a href="/tags/%E6%97%B6%E5%BA%8F/">#时序</a>
-            
-              <a href="/tags/%E8%87%AA%E9%87%87/">#自采</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/12/03/bus-03-uart-ringbuf/" target="_self">
-          <img src="/images/bus-03-uart-ringbuf-cover.png" srcset="/img/loading.gif" lazyload alt="外设协议笔记（三）：RX 环形缓冲开多大才够 —— 从丢 97.6% 到 0%">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/03/bus-03-uart-ringbuf/" target="_self">
-          外设协议笔记（三）：RX 环形缓冲开多大才够 —— 从丢 97.6% 到 0%
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/12/03/bus-03-uart-ringbuf/" target="_self">
-        <div>
-          上一篇留了个尾巴：921600 波特率下灌 4 KB，ring buffer 只给 512 字节，结果丢了 85%。当时说”下一篇专门解决它”。这一篇就把 rx_buffer_size 从 256 一路扫到 32768，把丢包率打成一条曲线；再验证一个更省的方案——ring 不用加大，只要有人及时读。顺带把一个流传很广的说法证伪：ESP-IDF 的 UART 驱动，其实没有 DMA。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-03 18:20" pubdate>
-              2026-12-03
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%A4%96%E8%AE%BE%E5%8D%8F%E8%AE%AE%E7%AC%94%E8%AE%B0/" class="category-chain-item">外设协议笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/UART/">#UART</a>
-            
-              <a href="/tags/ESP32-S3/">#ESP32-S3</a>
-            
-              <a href="/tags/ESP-IDF/">#ESP-IDF</a>
-            
-              <a href="/tags/FIFO/">#FIFO</a>
-            
-              <a href="/tags/%E7%8E%AF%E5%BD%A2%E7%BC%93%E5%86%B2/">#环形缓冲</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/12/03/bus-02-uart-loopback/" target="_self">
-          <img src="/images/bus-02-uart-loopback-cover.png" srcset="/img/loading.gif" lazyload alt="外设协议笔记（二）：UART 帧、波特率误差与内部回环实测">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/03/bus-02-uart-loopback/" target="_self">
-          外设协议笔记（二）：UART 帧、波特率误差与内部回环实测
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/12/03/bus-02-uart-loopback/" target="_self">
-        <div>
-          上一篇讲单线归零码时留了个遗憾：400 ns &#x2F; 850 ns 是从日志里的 dur0=8 和 Resolution=20 MHz 换算出来的，不是量出来的——因为手里没有逻辑分析仪。这次换个思路：UART 的收发两端都可以在芯片内部短接，用 ESP-IDF 自带的 uart_set_loop_back() 就能不接一根线跑真实收发。于是”波特率到底准不准””FIFO 到底能扛多少””
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-03 14:30" pubdate>
-              2026-12-03
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%A4%96%E8%AE%BE%E5%8D%8F%E8%AE%AE%E7%AC%94%E8%AE%B0/" class="category-chain-item">外设协议笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/UART/">#UART</a>
-            
-              <a href="/tags/ESP32-S3/">#ESP32-S3</a>
-            
-              <a href="/tags/ESP-IDF/">#ESP-IDF</a>
-            
-              <a href="/tags/%E4%B8%B2%E5%8F%A3/">#串口</a>
-            
-              <a href="/tags/FIFO/">#FIFO</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/12/03/bus-01-single-wire/" target="_self">
-          <img src="/images/bus-01-single-wire-cover.png" srcset="/img/loading.gif" lazyload alt="外设协议笔记（一）：一根线上的 0 和 1 —— WS2812 归零码实测">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/03/bus-01-single-wire/" target="_self">
-          外设协议笔记（一）：一根线上的 0 和 1 —— WS2812 归零码实测
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/12/03/bus-01-single-wire/" target="_self">
-        <div>
-          这是「外设协议笔记」系列的开篇。这一篇不写控制器寄存器手册，只回答一个问题：只有一根数据线、没有时钟线，接收方凭什么知道现在传的是 0 还是 1？ 答案就藏在我刚接上的那块 ESP32-S3 开发板里——板子正在跑的 WS2812 彩灯固件，启动时会把编码时序原样打印到串口。 本轮没有烧录、没有擦除、没有改动任何固件，只做了三次只读操作：esptool chip-id、esptool flash
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-03 09:30" pubdate>
-              2026-12-03
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%A4%96%E8%AE%BE%E5%8D%8F%E8%AE%AE%E7%AC%94%E8%AE%B0/" class="category-chain-item">外设协议笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/WS2812/">#WS2812</a>
-            
-              <a href="/tags/RMT/">#RMT</a>
-            
-              <a href="/tags/ESP32-S3/">#ESP32-S3</a>
-            
-              <a href="/tags/%E5%8D%95%E7%BA%BF%E5%8D%8F%E8%AE%AE/">#单线协议</a>
-            
-              <a href="/tags/%E6%97%B6%E5%BA%8F/">#时序</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/12/02/mcu-12-appendix/" target="_self">
-          <img src="/images/mcu-12-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（十二）：附录，QEMU 实验包">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/02/mcu-12-appendix/" target="_self">
-          嵌入式学习笔记（十二）：附录，QEMU 实验包
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/12/02/mcu-12-appendix/" target="_self">
-        <div>
-          这是 QEMU 小系列的收尾。四篇把”零硬件”的证据链搭完了：上电真跑（八）、外设输出（九）、调试器（十）、启动流程复盘（十一）。 本篇把实验包摊开：四个实验的源码、自动化脚本、全部日志的索引，以及”十分钟复现”的步骤——你只需要 arm-none-eabi-gcc 和 QEMU，不需要任何硬件。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-02 20:00" pubdate>
-              2026-12-02
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/QEMU/">#QEMU</a>
-            
               <a href="/tags/ARM/">#ARM</a>
             
-              <a href="/tags/Cortex-M/">#Cortex-M</a>
+              <a href="/tags/U-Boot/">#U-Boot</a>
             
-              <a href="/tags/%E5%B7%A5%E5%85%B7%E9%93%BE/">#工具链</a>
+              <a href="/tags/%E4%BA%A4%E5%8F%89%E7%BC%96%E8%AF%91/">#交叉编译</a>
             
           </div>
         

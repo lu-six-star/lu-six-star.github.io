@@ -1,0 +1,876 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/imgs/ava/fluid.png">
+  <link rel="icon" href="/imgs/ava/fluid.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="Chris">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="前六篇的镜像都很”干净”：一个 U-Boot、一个 zImage、一个 dtb、一个 rootfs。拿到厂商 SDK 时，目录里会突然多出 idbloader.img、u-boot.itb、boot.img、parameter.txt，还有一堆打包和烧录脚本。这篇先回答”多出来的东西是干什么的”，再用本机实验把其中能实测的部分做掉：把 kernel 和 dtb 打成 FIT、用 bootm 引导">
+<meta property="og:type" content="article">
+<meta property="og:title" content="嵌入式 Linux（七）：厂商 BSP 启动链 —— 多出来的那些镜像是什么">
+<meta property="og:url" content="https://lu-six-star.github.io/2026/12/08/elinux-07-vendor-bsp/index.html">
+<meta property="og:site_name" content="星橙点点">
+<meta property="og:description" content="前六篇的镜像都很”干净”：一个 U-Boot、一个 zImage、一个 dtb、一个 rootfs。拿到厂商 SDK 时，目录里会突然多出 idbloader.img、u-boot.itb、boot.img、parameter.txt，还有一堆打包和烧录脚本。这篇先回答”多出来的东西是干什么的”，再用本机实验把其中能实测的部分做掉：把 kernel 和 dtb 打成 FIT、用 bootm 引导">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lu-six-star.github.io/images/elinux-07-vendor-bsp-cover.png">
+<meta property="article:published_time" content="2026-12-08T07:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-08T06:03:53.976Z">
+<meta property="article:author" content="Chris">
+<meta property="article:tag" content="嵌入式Linux">
+<meta property="article:tag" content="SPL">
+<meta property="article:tag" content="BSP">
+<meta property="article:tag" content="FIT">
+<meta property="article:tag" content="mkimage">
+<meta property="article:tag" content="boot.scr">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lu-six-star.github.io/images/elinux-07-vendor-bsp-cover.png">
+  
+  
+  
+  <title>嵌入式 Linux（七）：厂商 BSP 启动链 —— 多出来的那些镜像是什么 - 星橙点点</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lu-six-star.github.io","root":"/","version":"1.9.5-a","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 6.3.0"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>星橙点点</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/images/elinux-07-vendor-bsp-cover.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="嵌入式 Linux（七）：厂商 BSP 启动链 —— 多出来的那些镜像是什么"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-08 15:00" pubdate>
+          2026年12月8日 下午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          8.3k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          70 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">嵌入式 Linux（七）：厂商 BSP 启动链 —— 多出来的那些镜像是什么</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>前六篇的镜像都很”干净”：一个 U-Boot、一个 zImage、一个 dtb、一个 rootfs。拿到厂商 SDK 时，目录里会突然多出 <code>idbloader.img</code>、<code>u-boot.itb</code>、<code>boot.img</code>、<code>parameter.txt</code>，还有一堆打包和烧录脚本。这篇先回答”多出来的东西是干什么的”，再用本机实验把其中能实测的部分做掉：把 kernel 和 dtb 打成 FIT、用 <code>bootm</code> 引导、把启动命令打成 <code>boot.scr</code>，并抓出两个真实的报错。</p>
+<p>环境仍是 QEMU vexpress-a9（TCG 软件模拟）。<strong>Rockchip 的具体偏移、分区大小属于厂商资料，未在真板验证</strong>，文中单独标注；其余数字全部来自本机串口日志与 <code>mkimage</code> 输出。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="系列导航"><a href="#系列导航" class="headerlink" title="系列导航"></a>系列导航</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>主题</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>工具链 + U-Boot 编译与 QEMU 上电</td>
+<td><a href="/2026/12/07/elinux-01-uboot-build/">已发布</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Buildroot：一次编出内核和 rootfs</td>
+<td><a href="/2026/12/07/elinux-02-buildroot/">已发布</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>U-Boot 引导内核全链路</td>
+<td><a href="/2026/12/07/elinux-03-uboot-kernel/">已发布</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>从 BootROM 到 init：每个程序负责什么</td>
+<td><a href="/2026/12/07/elinux-04-boot-chain/">已发布</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>系统裁剪：裁什么、为什么、能省多少</td>
+<td><a href="/2026/12/07/elinux-05-trimming/">已发布</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td>存储与分区：一张卡上到底放了什么</td>
+<td><a href="/2026/12/08/elinux-06-storage-partition/">已发布</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>厂商 BSP 启动链：多出来的镜像是什么</td>
+<td><strong>本篇</strong></td>
+</tr>
+</tbody></table>
+<h2 id="一、主线这条链为什么”少一层”"><a href="#一、主线这条链为什么”少一层”" class="headerlink" title="一、主线这条链为什么”少一层”"></a>一、主线这条链为什么”少一层”</h2><p>先把上一篇的启动链摆出来：QEMU 用 <code>-kernel</code> 直接把 U-Boot 放进内存，U-Boot 从分区盘 <code>fatload</code> 内核和 dtb，<code>bootz</code> 跳过去。整条链上没有 SPL。</p>
+<p>这不是偷懒，是配置事实。本机这棵 U-Boot 里 SPL 相关的配置项是 <strong>0 条</strong>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">$ grep -c &#x27;^CONFIG_SPL&#x27; .config<br>0<br></code></pre></td></tr></table></figure>
+
+<p>U-Boot 的链接地址也能从符号表直接看到：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">$ head -3 System.map<br>60800000 T __image_copy_start<br>60800000 T _start<br>60800020 T _undefined_instruction<br></code></pre></td></tr></table></figure>
+
+<p><code>0x60800000</code> 就是 QEMU 加载 ELF 的位置。芯片一上电就有 256 MiB DRAM 可用，当然不需要有人先初始化内存。</p>
+<p>真板不是这样。SoC 里的 BootROM 是固化代码，能力极其有限：它不会读 FAT&#x2F;ext4，不认识分区表，通常只会从 eMMC&#x2F;SD 的<strong>固定偏移</strong>搬一小段到片内 SRAM 执行。这段代码必须完成两件事——<strong>把 DDR 初始化起来</strong>、<strong>把真正的 U-Boot 搬进 DRAM</strong>。这就是 SPL（或 TPL、或厂商的 DDR init blob）存在的理由。</p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>跑在哪</th>
+<th>谁提供</th>
+<th>能不能换</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BootROM</td>
+<td>片内 ROM</td>
+<td>芯片厂，固化</td>
+<td>不能</td>
+</tr>
+<tr>
+<td>SPL &#x2F; DDR init</td>
+<td>片内 SRAM</td>
+<td>厂商 BSP（常是二进制 blob）</td>
+<td>基本不能</td>
+</tr>
+<tr>
+<td>U-Boot proper</td>
+<td>DRAM</td>
+<td>主线或厂商</td>
+<td>可以，但要匹配板级配置</td>
+</tr>
+<tr>
+<td>kernel + dtb</td>
+<td>DRAM</td>
+<td>自己编</td>
+<td>可以</td>
+</tr>
+<tr>
+<td>rootfs</td>
+<td>eMMC&#x2F;SD</td>
+<td>自己构建</td>
+<td>可以</td>
+</tr>
+</tbody></table>
+<p>所以”厂商 BSP 多出来的东西”，本质是<strong>前两层和它们的打包&#x2F;烧录方式</strong>；内核挂载 rootfs 之后，和主线没有区别。</p>
+<h2 id="二、先分清三类文件：ELF、bin、打包件"><a href="#二、先分清三类文件：ELF、bin、打包件" class="headerlink" title="二、先分清三类文件：ELF、bin、打包件"></a>二、先分清三类文件：ELF、bin、打包件</h2><p>同样叫”U-Boot”，目录里其实有三种形态，用途完全不同：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">-rwxrwxr-x 1 chris chris 5596680 12月  8 13:44 u-boot        # ELF，带符号<br>-rwxrwxr-x 1 chris chris  662880 12月  8 13:44 u-boot.bin    # 纯二进制，烧录用<br>$ size u-boot<br>   text	   data	    bss	    dec	    hex	filename<br> 650292	  12548	      0	 662840	  a1d38	u-boot<br></code></pre></td></tr></table></figure>
+
+<p><code>u-boot</code> 是 ELF，5.6 MB 里大部分是调试信息；真正进存储的是 <code>u-boot.bin</code>，662,880 字节。调试崩溃时看 <code>System.map</code> 和 ELF，烧录时用 bin，这两个不能混。</p>
+<p>本机的其他产物：</p>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>大小</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>u-boot.bin</td>
+<td>662,880 B</td>
+<td>U-Boot 二进制</td>
+</tr>
+<tr>
+<td>zImage</td>
+<td>6,202,768 B</td>
+<td>自解压内核</td>
+</tr>
+<tr>
+<td>vexpress-v2p-ca9.dtb</td>
+<td>14,329 B</td>
+<td>设备树</td>
+</tr>
+<tr>
+<td>rootfs.ext2</td>
+<td>67,108,864 B</td>
+<td>64 MiB 根文件系统</td>
+</tr>
+<tr>
+<td>rootfs.cpio.gz</td>
+<td>1,749,622 B</td>
+<td>initramfs 形态</td>
+</tr>
+</tbody></table>
+<p>另外编译时 U-Boot 会打一条真实警告，值得留意：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">===================== WARNING ======================<br>CONFIG_OF_EMBED is enabled. This option should only<br>be used for debugging purposes. Please use<br>CONFIG_OF_SEPARATE for boards in mainline.<br>=====================================================<br></code></pre></td></tr></table></figure>
+
+<p><code>OF_EMBED</code> 把 dtb 编进 U-Boot 镜像，方便调试；厂商 BSP 通常改成独立 dtb 或 <code>u-boot.dtb</code> 追加在镜像尾部，这样换板子不用重编 U-Boot。</p>
+<h2 id="三、把-kernel-dtb-打成-FIT"><a href="#三、把-kernel-dtb-打成-FIT" class="headerlink" title="三、把 kernel + dtb 打成 FIT"></a>三、把 kernel + dtb 打成 FIT</h2><p>厂商的 <code>boot.img</code> 绝大多数是 FIT（Flattened Image Tree）：<strong>一个文件里装多个子镜像，带类型、加载地址和哈希</strong>。FIT 不是新格式，就是一段被 <code>mkimage</code> 处理过的 dtb 文本。</p>
+<p>我们的 <code>kernel.its</code>：</p>
+<figure class="highlight dts"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br></pre></td><td class="code"><pre><code class="hljs dts"><span class="hljs-keyword">/dts-v1/</span><span class="hljs-punctuation">;</span><br><br><span class="hljs-title class_">/</span> <span class="hljs-punctuation">&#123;</span><br>	<span class="hljs-attr">description</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;ELinux lab07: zImage + vexpress dtb&quot;</span><span class="hljs-punctuation">;</span><br>	<span class="hljs-meta">#address-cells = &lt;1&gt;;</span><br><br>	<span class="hljs-title class_">images</span> <span class="hljs-punctuation">&#123;</span><br>		<span class="hljs-title class_">kernel</span> <span class="hljs-punctuation">&#123;</span><br>			<span class="hljs-attr">description</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;Linux 6.18.7 zImage&quot;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">data</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">/incbin/</span>(<span class="hljs-string">&quot;zImage&quot;</span>)<span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">type</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;kernel&quot;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">arch</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;arm&quot;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">os</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;linux&quot;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">compression</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;none&quot;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">load</span> <span class="hljs-operator">=</span> <span class="hljs-params">&lt;<span class="hljs-number">0x60100000</span>&gt;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">entry</span> <span class="hljs-operator">=</span> <span class="hljs-params">&lt;<span class="hljs-number">0x60100000</span>&gt;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-title class_">hash-1</span> <span class="hljs-punctuation">&#123;</span> <span class="hljs-attr">algo</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;sha256&quot;</span><span class="hljs-punctuation">;</span> <span class="hljs-punctuation">&#125;;</span><br>		<span class="hljs-punctuation">&#125;;</span><br><br>		<span class="hljs-title class_">fdt</span> <span class="hljs-punctuation">&#123;</span><br>			<span class="hljs-attr">description</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;vexpress-v2p-ca9&quot;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">data</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">/incbin/</span>(<span class="hljs-string">&quot;vexpress-v2p-ca9.dtb&quot;</span>)<span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">type</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;flat_dt&quot;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">arch</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;arm&quot;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">compression</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;none&quot;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">load</span> <span class="hljs-operator">=</span> <span class="hljs-params">&lt;<span class="hljs-number">0x61000000</span>&gt;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-title class_">hash-1</span> <span class="hljs-punctuation">&#123;</span> <span class="hljs-attr">algo</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;sha256&quot;</span><span class="hljs-punctuation">;</span> <span class="hljs-punctuation">&#125;;</span><br>		<span class="hljs-punctuation">&#125;;</span><br>	<span class="hljs-punctuation">&#125;;</span><br><br>	<span class="hljs-title class_">configurations</span> <span class="hljs-punctuation">&#123;</span><br>		<span class="hljs-attr">default</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;conf-1&quot;</span><span class="hljs-punctuation">;</span><br>		<span class="hljs-title class_">conf-1</span> <span class="hljs-punctuation">&#123;</span><br>			<span class="hljs-attr">description</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;vexpress-a9, rootfs on mmcblk0p2&quot;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">kernel</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;kernel&quot;</span><span class="hljs-punctuation">;</span><br>			<span class="hljs-attr">fdt</span> <span class="hljs-operator">=</span> <span class="hljs-string">&quot;fdt&quot;</span><span class="hljs-punctuation">;</span><br>		<span class="hljs-punctuation">&#125;;</span><br>	<span class="hljs-punctuation">&#125;;</span><br><span class="hljs-punctuation">&#125;;</span><br></code></pre></td></tr></table></figure>
+
+<p>打包只有一条命令：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash">mkimage -f kernel.its kernel.itb<br></code></pre></td></tr></table></figure>
+
+<p>结果：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">-rw-rw-r-- 1 chris chris 6218112 12月  8 13:45 kernel.itb<br></code></pre></td></tr></table></figure>
+
+<p><code>mkimage -l</code> 能看到每个子镜像的元数据：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs text">FIT description: ELinux lab07: zImage + vexpress dtb<br> Image 0 (kernel)<br>  Type:         Kernel Image<br>  Compression:  uncompressed<br>  Data Size:    6202768 Bytes = 6057.39 KiB = 5.92 MiB<br>  Architecture: ARM<br>  OS:           Linux<br>  Load Address: 0x60100000<br>  Entry Point:  0x60100000<br>  Hash algo:    sha256<br>  Hash value:   88fa1e97f127bdc9d78329ace994820542168ddfc313709fc7c983181e8aece6<br> Image 1 (fdt)<br>  Type:         Flat Device Tree<br>  Data Size:    14329 Bytes = 13.99 KiB = 0.01 MiB<br>  Load Address: 0x61000000<br>  Hash value:   cb35d197143510bcdadf022f925c23735c4e453f4aa7a207cfbc2b6fb99cb24d<br> Default Configuration: &#x27;conf-1&#x27;<br></code></pre></td></tr></table></figure>
+
+<p>体积账很清楚：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">6,218,112（itb）− 6,202,768（zImage）− 14,329（dtb）= 1,015 B<br></code></pre></td></tr></table></figure>
+
+<p><strong>打包开销只有 1 KB 左右</strong>，换来的是：一个文件、两份校验、固定的加载地址、以及”换配置不用改启动命令”。</p>
+<p>但 U-Boot 必须支持 FIT 才能用。本机原来的配置是没有的：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text"># CONFIG_FIT is not set<br># CONFIG_SHA256 is not set<br></code></pre></td></tr></table></figure>
+
+<p>打开后重新编译：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs bash">./scripts/config --<span class="hljs-built_in">enable</span> FIT --<span class="hljs-built_in">enable</span> SHA256 --<span class="hljs-built_in">enable</span> FIT_VERBOSE<br>make olddefconfig<br>make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- -j4<br></code></pre></td></tr></table></figure>
+
+<p>代价是真实的：<code>u-boot.bin</code> 从 <strong>621,416 B 涨到 662,880 B（+41,464 B）</strong>，代码段从 609,144 B 涨到 650,292 B。这就是”多出来一层打包能力”的体积成本。</p>
+<h2 id="四、bootm-实跑：从-FAT-到-login"><a href="#四、bootm-实跑：从-FAT-到-login" class="headerlink" title="四、bootm 实跑：从 FAT 到 login"></a>四、bootm 实跑：从 FAT 到 login</h2><p><img src="/images/elinux-07-two-ways.png" srcset="/img/loading.gif" lazyload alt="同一条启动链，两种交付方式"></p>
+<p>把 <code>kernel.itb</code> 写进 p1，U-Boot 里只要两步：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><code class="hljs text">=&gt; setenv bootargs console=ttyAMA0,115200 root=/dev/mmcblk0p2 rootfstype=ext4 rw rootwait<br>=&gt; fatload mmc 0:1 0x62000000 kernel.itb<br>6218112 bytes read in 1935 ms (3.1 MiB/s)<br>=&gt; bootm 0x62000000<br>## Loading kernel (any) from FIT Image at 62000000 ...<br>   Using &#x27;conf-1&#x27; configuration<br>   Trying &#x27;kernel&#x27; kernel subimage<br>     Description:  Linux 6.18.7 zImage<br>     Type:         Kernel Image<br>     Compression:  uncompressed<br>     Data Start:   0x620000d4<br>     Data Size:    6202768 Bytes = 5.9 MiB<br>     Load Address: 0x60100000<br>     Entry Point:  0x60100000<br>     Hash algo:    sha256<br>     Hash value:   88fa1e97f127bdc9d78329ace994820542168ddfc313709fc7c983181e8aece6<br>   Verifying Hash Integrity ... sha256+ OK<br>## Loading fdt (any) from FIT Image at 62000000 ...<br>   Trying &#x27;fdt&#x27; fdt subimage<br>     Data Size:    14329 Bytes = 14 KiB<br>     Load Address: 0x61000000<br>     Hash value:   cb35d197143510bcdadf022f925c23735c4e453f4aa7a207cfbc2b6fb99cb24d<br>   Verifying Hash Integrity ... sha256+ OK<br>   Loading fdt from 0x625ea758 to 0x61000000<br>   Booting using the fdt blob at 0x61000000<br>Working FDT set to 61000000<br>   Loading Kernel Image to 60100000<br>   Loading Device Tree to 6eafe000, end 6eb047f8 ... OK<br>Working FDT set to 6eafe000<br><br>Starting kernel ...<br></code></pre></td></tr></table></figure>
+
+<p>三个细节值得记住：</p>
+<ul>
+<li>**<code>Data Start: 0x620000d4</code>**：FIT 头占 212 字节，所以内核数据从 +0xd4 开始，不是从 0x62000000。</li>
+<li>**<code>sha256+ OK</code>**：两个子镜像都校验通过，说明文件没有在 FAT 里被截断或写坏。</li>
+<li><strong>dtb 搬了两次</strong>：先按 its 里的 <code>load</code> 放到 <code>0x61000000</code>，bootm 又把它搬到 <code>0x6eafe000</code> 这个安全工作地址。<strong>内核最终拿到的不是 its 里写的地址</strong>。</li>
+</ul>
+<p><img src="/images/elinux-07-fit-layout.png" srcset="/img/loading.gif" lazyload alt="FIT 内部结构与真实大小"></p>
+<p>内核起来后一切照旧：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text"># cat /proc/cmdline<br>console=ttyAMA0,115200 root=/dev/mmcblk0p2 rootfstype=ext4 rw rootwait<br>VFS: Mounted root (ext4 filesystem) on device 179:2.<br># df -h<br>/dev/root               202.9M      3.5M    184.3M   2% /<br></code></pre></td></tr></table></figure>
+
+<h2 id="五、boot-scr：把启动命令也打包"><a href="#五、boot-scr：把启动命令也打包" class="headerlink" title="五、boot.scr：把启动命令也打包"></a>五、boot.scr：把启动命令也打包</h2><p><code>boot.scr</code> 是 U-Boot 的脚本镜像，内容是纯文本命令，但外面套了 mkimage 头。厂商用它把”怎么启动”从 U-Boot 编译配置里解耦出来。</p>
+<p><code>boot.cmd</code>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">echo &quot;=== lab07 boot.scr: start ===&quot;<br>fatload mmc 0:1 0x62000000 kernel.itb<br>setenv bootargs console=ttyAMA0,115200 root=/dev/mmcblk0p2 rootfstype=ext4 rw rootwait<br>echo &quot;=== lab07 boot.scr: bootm ===&quot;<br>bootm 0x62000000<br></code></pre></td></tr></table></figure>
+
+<p>打包：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash">mkimage -A arm -O linux -T script -C none -n lab07-boot-script -d boot.cmd boot.scr<br></code></pre></td></tr></table></figure>
+
+<p>尺寸构成很直观：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">285 B（脚本正文）+ 8 B（对齐）= 293 B（Data Size）<br>293 + 64（mkimage 头）= 357 B（boot.scr 总大小）<br></code></pre></td></tr></table></figure>
+
+<p>在 U-Boot 里执行：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs text">=&gt; fatload mmc 0:1 0x63000000 boot.scr<br>357 bytes read in 6 ms (57.6 KiB/s)<br>=&gt; source 0x63000000<br>## Executing script at 63000000<br>=== lab07 boot.scr: start ===<br>6218112 bytes read in 1942 ms (3.1 MiB/s)<br>=== lab07 boot.scr: bootm ===<br>## Loading kernel (any) from FIT Image at 62000000 ...<br>   Verifying Hash Integrity ... sha256+ OK<br>Starting kernel ...<br></code></pre></td></tr></table></figure>
+
+<p>效果和手敲命令完全一致，但<strong>改启动参数、换内核文件名、加 fallback，只要重新生成一个 357 字节的 boot.scr，不用重编 U-Boot</strong>。这就是厂商 BSP 里到处是 <code>.scr</code>、<code>.its</code>、<code>mkimage</code> 的原因。</p>
+<h2 id="六、三个真实踩的坑"><a href="#六、三个真实踩的坑" class="headerlink" title="六、三个真实踩的坑"></a>六、三个真实踩的坑</h2><p><strong>坑 1：裸 zImage 交给 bootm</strong></p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">=&gt; fatload mmc 0:1 0x60100000 zImage<br>6202768 bytes read in 2058 ms (2.9 MiB/s)<br>=&gt; bootm 0x60100000<br>Wrong Image Type for bootm command<br>ERROR -91: can&#x27;t get kernel image!<br></code></pre></td></tr></table></figure>
+
+<p><code>bootm</code> 只认 FIT 和 legacy uImage；裸 zImage 要用 <code>bootz</code>。</p>
+<p><strong>坑 2：FIT 放在内核的加载地址上</strong></p>
+<p>第一次实验把 FIT 也加载到 <code>0x60100000</code>，因为 its 里 kernel 的 <code>load</code> 就是这里：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">   Loading Kernel Image to 60100000<br>ERROR: new format image overwritten - must RESET the board to recover<br>Resetting the board...<br></code></pre></td></tr></table></figure>
+
+<p>bootm 要把内核拷到 <code>0x60100000</code>，而 FIT 本身还占着这块内存，U-Boot 检测到覆盖后直接复位。把 FIT 挪到 <code>0x62000000</code> 就好了。<strong>FIT 的存放地址、各子镜像的 load 地址、U-Boot 自身地址（本机 0x60800000）三者的关系必须提前算清楚。</strong></p>
+<p><strong>坑 3：忘记设 bootargs</strong></p>
+<p>有一轮只加载了 FIT、没设 <code>bootargs</code>，内核起是起来了，但用的是 U-Boot 默认环境：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">Kernel command line: console=tty0 console=ttyAMA0,38400n8<br>...<br>Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)<br></code></pre></td></tr></table></figure>
+
+<p>没有 <code>root=</code> 就挂不上根文件系统。<code>boot.scr</code> 之所以流行，很大一部分原因就是把这些参数固化在脚本里。</p>
+<h2 id="七、厂商产物怎么对应到我们这套实验"><a href="#七、厂商产物怎么对应到我们这套实验" class="headerlink" title="七、厂商产物怎么对应到我们这套实验"></a>七、厂商产物怎么对应到我们这套实验</h2><p>以 Rockchip 平台为例，SDK 里常见的文件和我们实验的对应关系如下。<strong>这一列是厂商资料与经验，具体偏移&#x2F;大小随芯片和 <code>parameter.txt</code> 变化，本机没有验证。</strong></p>
+<table>
+<thead>
+<tr>
+<th>厂商产物</th>
+<th>作用</th>
+<th>对应本篇实验</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BootROM（固化）</td>
+<td>从固定偏移搬第一段</td>
+<td>QEMU 直接 <code>-kernel</code> 加载 U-Boot，无对应</td>
+</tr>
+<tr>
+<td>idbloader.img</td>
+<td>DDR 初始化 + SPL（常来自 rkbin）</td>
+<td>无（vexpress 不需要）</td>
+</tr>
+<tr>
+<td>u-boot.itb</td>
+<td>U-Boot proper，通常是 FIT</td>
+<td><code>u-boot.bin</code></td>
+</tr>
+<tr>
+<td>boot.img</td>
+<td>FIT：kernel + dtb（+ ramdisk）</td>
+<td><code>kernel.itb</code></td>
+</tr>
+<tr>
+<td>boot.scr &#x2F; extlinux.conf</td>
+<td>启动脚本&#x2F;配置</td>
+<td><code>boot.scr</code></td>
+</tr>
+<tr>
+<td>parameter.txt</td>
+<td>文本分区表（起始扇区 + 名字）</td>
+<td><code>parted</code> 写出的 MBR&#x2F;GPT</td>
+</tr>
+<tr>
+<td>rootfs.img</td>
+<td>ext4 &#x2F; squashfs</td>
+<td><code>rootfs.ext2</code></td>
+</tr>
+</tbody></table>
+<p>烧录工具做的事，本质就是三件：<strong>按 parameter.txt 写分区表、把 idbloader 写到固定偏移、把各分区镜像写进对应分区</strong>。<code>dd</code>、升级工具、Etcher 只是外壳不同。</p>
+<h2 id="八、小结"><a href="#八、小结" class="headerlink" title="八、小结"></a>八、小结</h2><ul>
+<li>**厂商 BSP 多出来的是”第一段代码”和”打包层”**：BootROM 只会读固定偏移，所以需要 SPL + DDR 初始化；为了让一个文件带上内核、dtb 和校验，于是有了 FIT。</li>
+<li><strong>FIT 很便宜</strong>：本机实测只多 1,015 字节，换来 sha256 校验和统一加载；代价是 U-Boot 要开 <code>CONFIG_FIT</code>，二进制涨了 41,464 字节。</li>
+<li><strong>bootm 吃 FIT，bootz 吃裸 zImage</strong>；把裸 zImage 交给 bootm 会直接 <code>ERROR -91</code>。</li>
+<li><strong>地址要算清楚</strong>：FIT 存放地址、子镜像 load 地址、U-Boot 自身地址三者重叠，会触发 <code>new format image overwritten</code> 并复位。</li>
+<li><strong>boot.scr 把启动策略从二进制里拿出来</strong>：357 字节的脚本，改参数不用重编 U-Boot。</li>
+</ul>
+<p>下一篇回到系统本身：内核起来之后，<code>/sbin/init</code> 到底按什么顺序把服务拉起来，BusyBox init、SysV、systemd 在嵌入式里怎么选。真板（RK3562）的 SPL&#x2F;烧录实验等串口和工具就绪后单独补一篇。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li>U-Boot 文档：FIT 与 <code>mkimage</code> <a target="_blank" rel="noopener" href="https://docs.u-boot.org/en/latest/develop/package/index.html">https://docs.u-boot.org/en/latest/develop/package/index.html</a></li>
+<li>U-Boot 源码：<code>boot/image-fit.c</code>、<code>common/image.c</code></li>
+<li>Rockchip 官方 SDK 文档（<code>parameter.txt</code>、<code>idbloader.img</code>、<code>u-boot.itb</code>）</li>
+<li>本机日志：<code>elinux-lab/results/07-*.log</code></li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F-Linux/" class="category-chain-item">嵌入式 Linux</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8FLinux/" class="print-no-link">#嵌入式Linux</a>
+      
+        <a href="/tags/SPL/" class="print-no-link">#SPL</a>
+      
+        <a href="/tags/BSP/" class="print-no-link">#BSP</a>
+      
+        <a href="/tags/FIT/" class="print-no-link">#FIT</a>
+      
+        <a href="/tags/mkimage/" class="print-no-link">#mkimage</a>
+      
+        <a href="/tags/boot-scr/" class="print-no-link">#boot.scr</a>
+      
+    </div>
+  
+</div>
+
+
+              
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/08/elinux-08-init-services/" title="嵌入式 Linux（八）：系统服务与 init —— 从 /sbin/init 到 login">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">嵌入式 Linux（八）：系统服务与 init —— 从 /sbin/init 到 login</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/08/elinux-06-storage-partition/" title="嵌入式 Linux（六）：存储与分区 —— 一张卡上到底放了什么">
+                        <span class="hidden-mobile">嵌入式 Linux（六）：存储与分区 —— 一张卡上到底放了什么</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

@@ -210,6 +210,379 @@
     
     
       <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/03/bus-04-ws2812-selftiming/" target="_self">
+          <img src="/images/bus-04-ws2812-cover.png" srcset="/img/loading.gif" lazyload alt="外设协议笔记（四）：WS2812 时序实测 —— 400/850 ns 是采回来的，不是算的">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/03/bus-04-ws2812-selftiming/" target="_self">
+          外设协议笔记（四）：WS2812 时序实测 —— 400/850 ns 是采回来的，不是算的
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/03/bus-04-ws2812-selftiming/" target="_self">
+        <div>
+          系列第一篇写 WS2812 时留了个明摆着的短板：400 ns &#x2F; 850 ns 是从日志里的 dur0=8 和 Resolution=20 MHz 换算出来的，不是量出来的——因为手里没有逻辑分析仪。这次换个办法：RMT 的发送通道和接收通道挂到同一个 GPIO，发出去的波形立刻被自己采回来。没有一根线，但 24 个 bit 的每一位宽度都是真采的。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-03 22:10" pubdate>
+              2026-12-03
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%A4%96%E8%AE%BE%E5%8D%8F%E8%AE%AE%E7%AC%94%E8%AE%B0/" class="category-chain-item">外设协议笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/WS2812/">#WS2812</a>
+            
+              <a href="/tags/RMT/">#RMT</a>
+            
+              <a href="/tags/ESP32-S3/">#ESP32-S3</a>
+            
+              <a href="/tags/%E6%97%B6%E5%BA%8F/">#时序</a>
+            
+              <a href="/tags/%E8%87%AA%E9%87%87/">#自采</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/03/bus-03-uart-ringbuf/" target="_self">
+          <img src="/images/bus-03-uart-ringbuf-cover.png" srcset="/img/loading.gif" lazyload alt="外设协议笔记（三）：RX 环形缓冲开多大才够 —— 从丢 97.6% 到 0%">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/03/bus-03-uart-ringbuf/" target="_self">
+          外设协议笔记（三）：RX 环形缓冲开多大才够 —— 从丢 97.6% 到 0%
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/03/bus-03-uart-ringbuf/" target="_self">
+        <div>
+          上一篇留了个尾巴：921600 波特率下灌 4 KB，ring buffer 只给 512 字节，结果丢了 85%。当时说”下一篇专门解决它”。这一篇就把 rx_buffer_size 从 256 一路扫到 32768，把丢包率打成一条曲线；再验证一个更省的方案——ring 不用加大，只要有人及时读。顺带把一个流传很广的说法证伪：ESP-IDF 的 UART 驱动，其实没有 DMA。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-03 18:20" pubdate>
+              2026-12-03
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%A4%96%E8%AE%BE%E5%8D%8F%E8%AE%AE%E7%AC%94%E8%AE%B0/" class="category-chain-item">外设协议笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/UART/">#UART</a>
+            
+              <a href="/tags/ESP32-S3/">#ESP32-S3</a>
+            
+              <a href="/tags/ESP-IDF/">#ESP-IDF</a>
+            
+              <a href="/tags/FIFO/">#FIFO</a>
+            
+              <a href="/tags/%E7%8E%AF%E5%BD%A2%E7%BC%93%E5%86%B2/">#环形缓冲</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/03/bus-02-uart-loopback/" target="_self">
+          <img src="/images/bus-02-uart-loopback-cover.png" srcset="/img/loading.gif" lazyload alt="外设协议笔记（二）：UART 帧、波特率误差与内部回环实测">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/03/bus-02-uart-loopback/" target="_self">
+          外设协议笔记（二）：UART 帧、波特率误差与内部回环实测
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/03/bus-02-uart-loopback/" target="_self">
+        <div>
+          上一篇讲单线归零码时留了个遗憾：400 ns &#x2F; 850 ns 是从日志里的 dur0=8 和 Resolution=20 MHz 换算出来的，不是量出来的——因为手里没有逻辑分析仪。这次换个思路：UART 的收发两端都可以在芯片内部短接，用 ESP-IDF 自带的 uart_set_loop_back() 就能不接一根线跑真实收发。于是”波特率到底准不准””FIFO 到底能扛多少””
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-03 14:30" pubdate>
+              2026-12-03
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%A4%96%E8%AE%BE%E5%8D%8F%E8%AE%AE%E7%AC%94%E8%AE%B0/" class="category-chain-item">外设协议笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/UART/">#UART</a>
+            
+              <a href="/tags/ESP32-S3/">#ESP32-S3</a>
+            
+              <a href="/tags/ESP-IDF/">#ESP-IDF</a>
+            
+              <a href="/tags/%E4%B8%B2%E5%8F%A3/">#串口</a>
+            
+              <a href="/tags/FIFO/">#FIFO</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/03/bus-01-single-wire/" target="_self">
+          <img src="/images/bus-01-single-wire-cover.png" srcset="/img/loading.gif" lazyload alt="外设协议笔记（一）：一根线上的 0 和 1 —— WS2812 归零码实测">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/03/bus-01-single-wire/" target="_self">
+          外设协议笔记（一）：一根线上的 0 和 1 —— WS2812 归零码实测
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/03/bus-01-single-wire/" target="_self">
+        <div>
+          这是「外设协议笔记」系列的开篇。这一篇不写控制器寄存器手册，只回答一个问题：只有一根数据线、没有时钟线，接收方凭什么知道现在传的是 0 还是 1？ 答案就藏在我刚接上的那块 ESP32-S3 开发板里——板子正在跑的 WS2812 彩灯固件，启动时会把编码时序原样打印到串口。 本轮没有烧录、没有擦除、没有改动任何固件，只做了三次只读操作：esptool chip-id、esptool flash
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-03 09:30" pubdate>
+              2026-12-03
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%A4%96%E8%AE%BE%E5%8D%8F%E8%AE%AE%E7%AC%94%E8%AE%B0/" class="category-chain-item">外设协议笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/WS2812/">#WS2812</a>
+            
+              <a href="/tags/RMT/">#RMT</a>
+            
+              <a href="/tags/ESP32-S3/">#ESP32-S3</a>
+            
+              <a href="/tags/%E5%8D%95%E7%BA%BF%E5%8D%8F%E8%AE%AE/">#单线协议</a>
+            
+              <a href="/tags/%E6%97%B6%E5%BA%8F/">#时序</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
+        <a href="/2026/12/02/mcu-12-appendix/" target="_self">
+          <img src="/images/mcu-12-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（十二）：附录，QEMU 实验包">
+        </a>
+      </div>
+    
+    <article class="col-12 col-md-8 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/02/mcu-12-appendix/" target="_self">
+          嵌入式学习笔记（十二）：附录，QEMU 实验包
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt " href="/2026/12/02/mcu-12-appendix/" target="_self">
+        <div>
+          这是 QEMU 小系列的收尾。四篇把”零硬件”的证据链搭完了：上电真跑（八）、外设输出（九）、调试器（十）、启动流程复盘（十一）。 本篇把实验包摊开：四个实验的源码、自动化脚本、全部日志的索引，以及”十分钟复现”的步骤——你只需要 arm-none-eabi-gcc 和 QEMU，不需要任何硬件。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-02 20:00" pubdate>
+              2026-12-02
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/QEMU/">#QEMU</a>
+            
+              <a href="/tags/Cortex-M/">#Cortex-M</a>
+            
+              <a href="/tags/ARM/">#ARM</a>
+            
+              <a href="/tags/%E5%B7%A5%E5%85%B7%E9%93%BE/">#工具链</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+      <div class="col-12 col-md-4 m-auto index-img">
         <a href="/2026/12/02/mcu-11-boot-step/" target="_self">
           <img src="/images/mcu-11-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（十一）：单步看启动流程">
         </a>
@@ -486,9 +859,9 @@
             
               <a href="/tags/QEMU/">#QEMU</a>
             
-              <a href="/tags/ARM/">#ARM</a>
-            
               <a href="/tags/Cortex-M/">#Cortex-M</a>
+            
+              <a href="/tags/ARM/">#ARM</a>
             
               <a href="/tags/%E8%99%9A%E6%8B%9F%E5%8C%96/">#虚拟化</a>
             
@@ -557,376 +930,11 @@
           <div class="post-meta">
             <i class="iconfont icon-tags"></i>
             
-              <a href="/tags/ARM/">#ARM</a>
-            
               <a href="/tags/Cortex-M/">#Cortex-M</a>
+            
+              <a href="/tags/ARM/">#ARM</a>
             
               <a href="/tags/%E5%B7%A5%E5%85%B7%E9%93%BE/">#工具链</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/12/02/mcu-06-clock-systick/" target="_self">
-          <img src="/images/mcu-06-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（六）：时钟树与 SysTick 心跳">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/02/mcu-06-clock-systick/" target="_self">
-          嵌入式学习笔记（六）：时钟树与 SysTick 心跳
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/12/02/mcu-06-clock-systick/" target="_self">
-        <div>
-          嵌入式新手三大玄学：串口乱码、定时器不准、SysTick 节拍忽快忽慢。三大玄学往往同一个元凶——时钟没配对。 CPU 不是永动机，它需要节拍器：8MHz 晶振得先倍频到 72MHz，各总线外设得分频伺候，RTOS 还需要每 1ms 来一次的 tick。这一切的源头就是时钟树 + SysTick。本篇的反汇编里还有个彩蛋：编译器把”除以 1000”优化成了一条乘法加一次移位。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-02 14:00" pubdate>
-              2026-12-02
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/ARM/">#ARM</a>
-            
-              <a href="/tags/Cortex-M/">#Cortex-M</a>
-            
-              <a href="/tags/%E6%97%B6%E9%92%9F/">#时钟</a>
-            
-              <a href="/tags/SysTick/">#SysTick</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/12/02/mcu-05-nvic/" target="_self">
-          <img src="/images/mcu-05-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（五）：NVIC 中断的排队与抢占">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/02/mcu-05-nvic/" target="_self">
-          嵌入式学习笔记（五）：NVIC 中断的排队与抢占
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/12/02/mcu-05-nvic/" target="_self">
-        <div>
-          外设一按门铃，CPU 是怎么在几纳秒内放下手头工作、跳去服务程序、回来还像没事人一样的？答案的核心是 NVIC——Cortex-M 内核里那个嵌在私有外设总线上的中断控制器，门牌号全球统一：使能寄存器 ISER 在 0xE000E100，优先级表 IPR 在 0xE000E400，向量表偏移在 0xE000ED08。 本篇继续反汇编实证：NVIC_ISER0 = 1 &lt;&lt; n 反汇编
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-02 13:00" pubdate>
-              2026-12-02
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/ARM/">#ARM</a>
-            
-              <a href="/tags/Cortex-M/">#Cortex-M</a>
-            
-              <a href="/tags/%E4%B8%AD%E6%96%AD/">#中断</a>
-            
-              <a href="/tags/NVIC/">#NVIC</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/12/02/mcu-04-boot/" target="_self">
-          <img src="/images/mcu-04-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（四）：启动流程，从上电到 main">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/02/mcu-04-boot/" target="_self">
-          嵌入式学习笔记（四）：启动流程，从上电到 main
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/12/02/mcu-04-boot/" target="_self">
-        <div>
-          所有嵌入式教程的第一行都是 int main(void)，仿佛 main 是天经地义的起点。但你有没有想过：.data 里全局变量的初值明明写在 Flash 里，运行时怎么就出现在 SRAM 了？.bss 里的数组谁给它清的零？SP 寄存器又是谁装进去的——毕竟执行任何 C 代码之前，你根本没机会执行 ldr sp, =xxx。 这段”从复位到 main”的空白就是启动流程。这一篇用一个自己写的
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-02 12:00" pubdate>
-              2026-12-02
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/ARM/">#ARM</a>
-            
-              <a href="/tags/Cortex-M/">#Cortex-M</a>
-            
-              <a href="/tags/%E5%90%AF%E5%8A%A8%E4%BB%A3%E7%A0%81/">#启动代码</a>
-            
-              <a href="/tags/%E9%93%BE%E6%8E%A5%E8%84%9A%E6%9C%AC/">#链接脚本</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/12/02/mcu-03-memory-map/" target="_self">
-          <img src="/images/mcu-03-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（三）：4GB 内存地图与位带">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/02/mcu-03-memory-map/" target="_self">
-          嵌入式学习笔记（三）：4GB 内存地图与位带
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/12/02/mcu-03-memory-map/" target="_self">
-        <div>
-          Cortex-M 的地址总线是 32 位，能寻址 4GB。这 4GB 不是随便排的——ARM 用一张固定的地图把整个空间切成了块，Flash、SRAM、外设、私有内核外设各有各的街区。记住这张地图，你看到任何”魔法地址”都能立刻判断它是什么。 这张地图里还藏着一个精巧的机关——位带（Bit-Banding）：它能把”读-改-写三条指令”变成”一次写一个字”，并且原子性由总线保证。本篇的反汇编里有
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-02 11:00" pubdate>
-              2026-12-02
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/ARM/">#ARM</a>
-            
-              <a href="/tags/Cortex-M/">#Cortex-M</a>
-            
-              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
-            
-              <a href="/tags/%E5%86%85%E5%AD%98%E6%98%A0%E5%B0%84/">#内存映射</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-      <div class="col-12 col-md-4 m-auto index-img">
-        <a href="/2026/12/02/mcu-02-registers/" target="_self">
-          <img src="/images/mcu-02-cover.png" srcset="/img/loading.gif" lazyload alt="嵌入式学习笔记（二）：寄存器组与双堆栈">
-        </a>
-      </div>
-    
-    <article class="col-12 col-md-8 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/02/mcu-02-registers/" target="_self">
-          嵌入式学习笔记（二）：寄存器组与双堆栈
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt " href="/2026/12/02/mcu-02-registers/" target="_self">
-        <div>
-          上一篇我们拿到了芯片地图：外设就是总线地址空间里的”内存”。这一篇往 CPU 内部看一眼——调试器里一闪而过的 R0&#x2F;R1&#x2F;R2 是什么？函数调用时参数到底走寄存器还是走栈？裸机和 RTOS 任务凭什么能各用各的栈？ 这些问题的答案在 16 个寄存器和两种运行模式里。继续用真编译 + 真反汇编说话：同一份代码 -O0 和 -O2 各编译一版，对照着看，调用约定会自己浮出水面。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-02 10:00" pubdate>
-              2026-12-02
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%B5%8C%E5%85%A5%E5%BC%8F%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" class="category-chain-item">嵌入式学习笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/ARM/">#ARM</a>
-            
-              <a href="/tags/Cortex-M/">#Cortex-M</a>
-            
-              <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/">#嵌入式</a>
-            
-              <a href="/tags/%E6%B1%87%E7%BC%96/">#汇编</a>
             
           </div>
         
